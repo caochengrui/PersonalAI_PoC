@@ -2,3 +2,6 @@
 .DS_Store
 __pycache__/
 *.pyc
+
+# Raw PRISM download (about 62 MB); README Section 9 has the download commands
+/data/

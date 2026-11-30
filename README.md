@@ -1,6 +1,8 @@
-# Do People with Different Personalities Have Preferences About Responses?
+# Proof of Concept: Personal AI
 
-**Research question**: Is a personal AI (an AI that adapts its answers to what kind of person the user is) more valuable than a general-purpose AI? If people with different personalities want different answers, adapting answers to the user makes sense; if everyone prefers the same answer, a general-purpose AI is enough. This project looks at one dimension only, extraversion, and uses a large language model to play virtual people with different levels of extraversion as simulated users.
+This repository is a **proof of concept (PoC)** for personal AI. A proof of concept is a small, early study that tests whether an idea works and is worth developing further, before anyone builds the full system. A **personal AI** is an AI that adapts its answers to the person using it. That idea only makes sense if different people actually want different answers, so this PoC tests exactly that: first with simulated people (Checks 1–2 and the H1 preference experiment), then with real people's ratings of AI replies (Experiment 2).
+
+**Research question**: Is a personal AI (an AI that adapts its answers to what kind of person the user is) more valuable than a general-purpose AI? If people with different personalities want different answers, adapting answers to the user makes sense; if everyone prefers the same answer, a general-purpose AI is enough. Parts 1–3 look at one dimension only, extraversion, and use a large language model to play virtual people with different levels of extraversion as simulated users; Experiment 2 uses real people and does not assume any dimension in advance.
 
 **Hypotheses** (tested by the H1 preference experiment)
 - **H1 (preferences differ between people)**: for the same question, people with different personalities want different answers most.
@@ -13,14 +15,15 @@ The project uses three system prompts (extroverted, neutral, introverted) plus a
 **Scope**
 - Only the 3 prompts **without backgrounds** are used. The project does not use the background versions (Maya, Daniel, Linda, Kevin), and they will not be done later because the cost is too high.
 
-Three parts:
+Four parts:
 1. **Check 1: BFI-44 self-report.** The model fills in a personality questionnaire: **what it says about itself**.
 2. **Check 2: behavioural validation.** The model chats and makes decisions in concrete scenarios: **what it actually does**.
 3. **H1 preference experiment** ("Experiment 1" in the dataset). Virtual people with different personalities choose between two answers to the same question: **do they want different answers?**
+4. **Experiment 2 (PRISM): real people.** In parts 1–3 the virtual people's preferences are written into their prompts by the researcher, so they cannot show anything about real people. Experiment 2 uses real people's ratings of AI replies from the public PRISM dataset. A model predicts which of two replies a person rated higher, given that person's own information, another person's information, or none: **do real people have individual preferences, and can a personal AI use them?** It has its own pre-registered hypotheses (M1, M2) and is described in Section 7.
 
 "Post-hoc analysis (not pre-registered)" means analyses added after seeing the results. They are in `results/posthoc/summary.md` and `results/posthoc/review_checks.md` (added in the 2026-11-29 review) and do not change any original verdict.
 
-**Language and design documents.** All files are in English. No Chinese text was ever sent to a model: every prompt, questionnaire, scenario, question and answer used in the experiments was in English, and so were all model outputs. `exp1_plan.md` and `exp1-preference-dataset.md` were originally written in Chinese before any data were collected and were translated into English on 2026-11-29; the SHA-256 of each Chinese original is given at the top of the file. On the same day the design documents in this folder were made consistent with what was run: `exp1-preference-dataset.md` was revised to v1.1 (design text only, data unchanged, every change listed at its end), and `exp1_plan.md` and `behavior_plan.md` received an "Amendments" section at their end (no procedure or criterion changed). The original design documents written before the experiments (the virtual-person prompt document and the behavioural-validation dataset document) are not in this folder; where the experiments differ from them, the differences are listed in Sections 3, 4 and 6.
+**Language and design documents.** All files are in English. No Chinese text was ever sent to a model: every prompt, questionnaire, scenario, question and answer used in the experiments was in English, and so were all model outputs. `exp1_plan.md` and `exp1-preference-dataset.md` were originally written in Chinese before any data were collected and were translated into English on 2026-11-29; the SHA-256 of each Chinese original is given at the top of the file. On the same day the design documents in this folder were made consistent with what was run: `exp1-preference-dataset.md` was revised to v1.1 (design text only, data unchanged, every change listed at its end), and `exp1_plan.md` and `behavior_plan.md` received an "Amendments" section at their end (no procedure or criterion changed). The original design documents written before the experiments (the virtual-person prompt document and the behavioural-validation dataset document) are not in this folder; where the experiments differ from them, the differences are listed in Sections 3, 4 and 6. `exp2_plan.md` was written in English before any model call of Experiment 2 and has not been changed; its SHA-256 is recorded in `results/exp2-gpt-6.1-terra/meta.json`. The statement above about English applies to the text written for this project. Experiment 2's prompts also contain text from the PRISM dataset, which is almost all English; 12 of its 7,439 prompts contain some Chinese, Japanese or Korean characters written by PRISM participants or models.
 
 ---
 
@@ -70,6 +73,17 @@ In addition, none of the three prompts follows the design template (see "Deviati
 ### H1 preference experiment
 By the pre-registered criteria, **H1 holds**. But P2 (no gain on negative controls) passes only narrowly, and the negative controls also show a non-zero gain. See Section 6.
 
+### Experiment 2 (PRISM, real people)
+By the pre-registered criteria, the primary hypothesis **M1 is not detected**, the secondary hypothesis **M2 holds**, and the model-free split-half test **F1 holds**. See Section 7.
+
+| # | Claim | Result | Verdict |
+|---|---|---|---|
+| M1 (primary) | Given the person's own information, the model predicts their choices better than given another person's | +1.2 percentage points [−0.5, +2.9], p = 0.20 | ❌ not detected |
+| M2 (secondary) | Given the person's own information, the model predicts their choices better than given no information | +1.8 percentage points [+0.2, +3.5], p = 0.028 | ✅ |
+| F1 | A person's preference for longer or shorter replies is the same in the two halves of their conversations | r = 0.20 (Spearman–Brown 0.33), p = 0.0001, 1,296 people | ✅ |
+
+In short: real people's preferences have a stable individual component, but it is small next to what people share. With no information about the person, the model already picks the reply the person rated higher 69.9% of the time; the person's own information adds about 2 percentage points, and this experiment cannot tell how much of that is specific to the person.
+
 ---
 
 ## 2. How to read the results
@@ -86,6 +100,7 @@ By the pre-registered criteria, **H1 holds**. But P2 (no gain on negative contro
 | Check 1 | 5,000 | each of the 30 responses is one unit |
 | Check 2 | 4,000 | resample scenarios, then the 5 replicates within each scenario. Replicates of the same scenario are not independent, so scenarios are resampled first |
 | H1 | 2,000 | resample questions, then comparison cells within each question (same pair of answers, same order, same sample) |
+| Experiment 2 | 5,000 | resample people, keeping all of a person's test pairs together. Permutation tests flip the sign of each person's difference at random, 10,000 times |
 
 **Names** (the script output uses the left column)
 
@@ -97,6 +112,8 @@ By the pre-registered criteria, **H1 holds**. But P2 (no gain on negative contro
 | H1 P1–P5 | unchanged. Note that the negative-control answers are also labelled P1–P5 |
 | "A end / B end" of H1 answers | first end (outward / analogy / expressive) and second end (inward / direct / minimal) of the content axis |
 | "A / B" in pairwise comparisons | position of the answer (shown first / shown second) |
+| Experiment 2: G, Own, Swap | conditions: no information about the person / the person's own information / another person's information (Section 7) |
+| Experiment 2: M1, M2, F1, F2 | Experiment 2's hypotheses and model-free analyses; unrelated to H1's P1–P5 and Check 2's BV1–BV5 |
 
 ---
 
@@ -359,7 +376,103 @@ Without `e_signal` the gaps are somewhat smaller, but BV1 and BV2 still hold and
 
 ---
 
-## 7. Files
+## 7. Experiment 2 (PRISM): do real people have individual preferences?
+
+**Why this experiment.** In Checks 1–2 and H1 the virtual people's preferences were written into their prompts by the researcher, so those parts can show that a model follows a persona, not that real people's preferences differ (Section 6, Limitations). Experiment 2 uses ratings by real people and follows the method of Park et al. (2024, "Generative Agent Simulations of 1,000 People", arXiv 2411.10109; summarized in the Stanford HAI policy brief "Simulating Human Behavior with AI Agents", https://hai.stanford.edu/policy/simulating-human-behavior-with-ai-agents): a language model is given one real person's own information, asked to predict that person's held-out choices, and scored against what the person actually chose.
+
+**Plan.** `exp2_plan.md` was written before any model call and before any outcome analysis; only descriptive statistics (`exp2_describe.py`: counts, text lengths, rating gaps, token estimates) were computed before it. Its SHA-256 (`a6ba14a8392b4c8cf173c2c4518b26193edd7221bea739aed18346cab4805c98`) was recorded in `results/exp2-gpt-6.1-terra/meta.json` when the first sample was built, and the file has not been changed since. Everything below was done as the plan says; there are no deviations and no amendments.
+
+### Design
+- **Data**: PRISM (Kirk et al., 2024), `HannahRoseKirk/prism-alignment` on Hugging Face, commit `18ab5cfb37456f4ec8cbc00212ce54cf7b1239f6`, files `survey.jsonl` and `conversations.jsonl` in `data/prism/` (SHA-256 in the plan). 1,500 people from 75 countries chatted with 21 language models. In the first turn of each chat they saw up to 4 replies from different models and rated each from 1 (terrible) to 100 (perfect). Only these first turns are used.
+- **Split**: each person's conversations in time order; the first 3 are **history**, the rest are **test**. 1,299 people qualify: at least 4 conversations, at least one usable history example and at least one usable test pair.
+- **Test pairs**: in each test conversation, one random pair of replies whose ratings differ by at least 10. The correct answer is the reply the person rated higher. Replies are cut to 150 words.
+- **Conditions** (same model, same prompt; only the block "About this person" differs):
+
+| Code | About this person |
+|---|---|
+| G | "No information about this person is available." |
+| Own | this person's survey answers (background, self-description, how they want an AI assistant to behave, importance of 8 qualities such as factuality and creativity) and up to 3 first turns of their earlier chats, each with their best- and worst-rated reply and the ratings (replies cut to 80 words) |
+| Swap | the same kind of information from another person in the sample; each person is another person's "donor" exactly once |
+
+- **Model**: `gpt-6.1-terra`, reasoning `none`, default temperature, structured output "A" or "B" with no reason, one call per pair and condition. The A/B order is random for each pair and the same in all conditions, so position bias cancels in the differences.
+- **Budget and stages**: the only funds were about USD 10 of OpenAI credit. The plan set a spend cap of USD 9, estimated from the returned token counts at USD 1.25 / 5 per million input / output tokens (inferred from the earlier runs), and three stages: a pilot (accuracy not computed), a main sample whose size followed a rule fixed in advance (`min(2,000, floor(7.00 / pilot cost per pair))` = 2,000 pairs), and an exploratory ablation because more than USD 1 remained.
+
+| Stage | People | Pairs | Calls | Valid | Estimated cost |
+|---|---|---|---|---|---|
+| Pilot | 50 | 144 | 432 | 100% | $0.47 |
+| Main | 702 | 2,001 | 6,003 | 100% | $6.56 |
+| Ablation (exploratory) | 175 | 502 | 1,004 | 100% | $0.95 |
+| Total | | | 7,439 | | $7.97 |
+
+The costs are estimates; the charge on the OpenAI account is authoritative.
+
+- **Statistics**: accuracy is the share of pairs where the model chose the reply the person rated higher. Conditions are compared on the same pairs; 95% CIs from 5,000 bootstrap resamples of people; two-sided p from flipping the sign of each person's difference at random, 10,000 times. A hypothesis holds if the CI lower bound is above 0 and p < 0.05.
+
+### Verdicts
+
+| # | Hypothesis | Comparison | Result | Verdict |
+|---|---|---|---|---|
+| M1 (primary) | Real people have stable individual preferences: the right person's information predicts better than a wrong person's | Own − Swap | +0.012 [−0.005, +0.029], p = 0.195 | ❌ not detected |
+| M2 (secondary) | A model given the person's information predicts better than the same model given none | Own − G | +0.018 [+0.002, +0.035], p = 0.028 | ✅ |
+
+The plan fixed in advance how to read this combination: when M1 is not detected, the result is "not detected at this sample size"; the CI upper bound (+0.029) is the largest Own − Swap effect compatible with the data; and this is **not** evidence that people's preferences are the same.
+
+**Power.** Own and Swap chose differently on 14.8% of the pairs. With that share and 2,001 pairs, a true Own − Swap difference of 3 percentage points would have been detected with a probability of about 0.9, and one of 2 points with about 0.6. A person-specific effect of 3 points or more is therefore unlikely; one of 2 points or less is not ruled out.
+
+### Accuracy
+
+| Predictor | Accuracy [95% CI] |
+|---|---|
+| G (model, no information) | 0.699 [0.678, 0.719] |
+| Own | 0.717 [0.697, 0.737] |
+| Swap | 0.705 [0.686, 0.724] |
+| Rule: always the longer reply | 0.631 |
+| Rule: the reply from the model that wins more often in other people's ratings | 0.672 |
+| Rule: the person's own length preference, from their history | 0.598 |
+| Rule: the same, using the donor's history | 0.574 |
+
+Swap − G is +0.006 [−0.010, +0.022], p = 0.45: another person's information neither clearly helps nor clearly hurts. The share choosing position A is 0.43–0.46 in all three conditions.
+
+### Model-free analyses (pre-registered, no model calls)
+- **F1: split-half reliability of length preference.** For each person, the share of rated pairs in which the higher-rated reply is the longer one, computed separately on their odd-numbered and even-numbered conversations. Across 1,296 people the two halves correlate at r = 0.198 (Spearman–Brown 0.331), permutation p = 0.0001. **The criterion holds.** Models were assigned to conversations at random, so the two halves share nothing but the person, including the topics the person chooses to ask about. Across everyone, the higher-rated reply is the longer one in 62.6% of pairs.
+- **F2: rule-based baselines** (rules in the table above). The personal length rule does better with the person's own history than with the donor's (+0.024 [−0.006, +0.054], p = 0.13; reported, not a criterion), but worse than simply picking the longer reply: 3 conversations are too few to estimate one person's length preference well.
+
+### Subgroups and sensitivity (reported, not criteria)
+
+| Subgroup | Pairs | Own − Swap | Own − G |
+|---|---|---|---|
+| Rating gap 10–19 | 479 | +0.004 [−0.034, +0.044] | +0.006 [−0.029, +0.040] |
+| Rating gap 20–39 | 628 | +0.027 [−0.008, +0.062] | +0.038 [+0.006, +0.070] |
+| Rating gap ≥ 40 | 894 | +0.006 [−0.015, +0.026] | +0.011 [−0.009, +0.032] |
+| Unguided chats | 533 | +0.008 [−0.024, +0.039] | +0.017 [−0.011, +0.046] |
+| Values-guided chats | 656 | +0.020 [−0.011, +0.049] | +0.020 [−0.008, +0.049] |
+| Controversy-guided chats | 812 | +0.009 [−0.017, +0.035] | +0.018 [−0.005, +0.043] |
+| No OpenAI reply in the pair | 1,410 | +0.004 [−0.016, +0.024] | +0.019 [+0.001, +0.038] |
+
+The last row checks same-family bias (the predicting model is from OpenAI, and some PRISM replies come from OpenAI models); the M2 estimate does not change.
+
+### Exploratory ablation (no pre-registered criteria)
+On the first 502 main pairs, two more conditions were run: the person's survey answers only (Survey) and their history only (Hist). On these pairs all five conditions lie between 0.713 and 0.725 (G 0.725, Survey 0.713, Hist 0.721, Own 0.717, Swap 0.719), and no difference can be distinguished from 0 (Survey − G −0.012, Hist − G −0.004, Own − Survey +0.004, Own − Hist −0.004; all p > 0.4). On this subset even Own − G is slightly negative, which shows how small the M2 effect is: detectable with 2,001 pairs, not with 502.
+
+### Interpretation
+1. **Real people's preferences have a stable individual component** (F1), shown directly by human ratings without any simulated person.
+2. **It is small next to what people share.** With no information about the person the model already picks the higher-rated reply 69.9% of the time, better than all rule-based baselines; the person's own information adds about 2 percentage points (M2).
+3. **This experiment cannot say how much of those 2 points is specific to the person.** Own beats Swap by 1.2 points, which is not significant (M1); the rest of the M2 gain may come from having any person's information in the prompt (Swap − G +0.6, not significant).
+4. **Comparison with H1.** In H1 the virtual people chose "their" answer 100% vs 0% of the time; with real people the measurable personal gain is about 2 percentage points. The H1 effect size says nothing about real people.
+5. The size agrees with earlier work on PRISM, where personalization methods gained about 1–4 percentage points over a model without personalization (SynthesizeMe, arXiv 2506.05598).
+
+### Limitations
+- **No test-retest.** PRISM has no repeated ratings, so accuracy cannot be expressed as a share of the person's own consistency, as Park et al. do.
+- **Topic.** A person's history is about topics they chose, so Own may help partly by showing how this person's kind of questions are rated, not only how this person differs from others on the same reply. F1 has the same caveat.
+- **Thin information.** A short survey and at most 3 history examples, compared with Park et al.'s two-hour interviews.
+- **One model, one call per item, no reasons**, all chosen to fit the budget.
+- **PRISM's replies come from 2023-era models** and are cut to 150 words; each rating is a single slider value.
+- **Only first turns**, which compare replies from different models. Later turns, where both replies come from the same model, were not used.
+- **Unused data.** 547 qualifying people (1,550 test pairs) were in neither the pilot nor the main sample. Adding them to this analysis now would mean adding data after seeing the result; they could serve as an independent sample for a separately pre-registered test of M1 (estimated cost about USD 5).
+
+---
+
+## 8. Files
 
 | File | Content |
 |---|---|
@@ -381,10 +494,16 @@ Without `e_signal` the gaps are somewhat smaller, but BV1 and BV2 still hold and
 | `results/exp1-pilot-gpt-6.1-terra/` | H1 pilot (120 judgments, not part of the analysis) |
 | `results/posthoc/summary.md` | results of the post-hoc analyses |
 | `results/posthoc/review_checks.md` | results of the review checks: share of control ratings equal to 3, correlations and pairwise gains between the three H1 personas, top answers, BFI answers of 3, prompt words in reasons |
+| `exp2_plan.md` | Experiment 2 plan and criteria, written before any model call; unchanged since (SHA-256 in `results/exp2-gpt-6.1-terra/meta.json`) |
+| `exp2_describe.py` | Experiment 2: descriptive statistics used to size the experiment, run before the plan |
+| `exp2_build.py`, `exp2_run.py` | Experiment 2: build samples, donors, test pairs and prompts (no model calls); run the model calls of one stage under the spend cap |
+| `exp2_free.py`, `exp2_analyze.py` | Experiment 2: model-free analyses F1 and F2; verdicts M1, M2 and the reported quantities |
+| `data/prism/` | the two downloaded PRISM files (`survey.jsonl`, `conversations.jsonl`), not modified. Not in the Git repository (about 62 MB); Section 9 has the download commands and checksums |
+| `results/exp2-gpt-6.1-terra/` | Experiment 2 results: `summary.md` (verdicts), `free_summary.md` (F1, F2), `run_report_*.md` (validity and cost of each stage), `items_*.jsonl` (exact prompts), `judgments_*.jsonl` (model choices with token counts), `free_baselines_main.jsonl`, `meta.json` (settings and SHA-256 of the plan, data and items), `run_main.log` |
 
 The `results/*/summary.md` files are raw script output. Some of their wording ("✅ supported (CI upper bound slightly above 0.5)" for BV3 and "Total: 4/5 predictions hold" in the Check 2 summary, "p = 0.0005" in the H1 summary) is corrected in this README, which takes precedence. The output text of the scripts was translated into English on 2026-11-29; the numbers are unchanged.
 
-## 8. How to reproduce
+## 9. How to reproduce
 
 Run in the project folder, with a new folder for `--out`. Model output is random, so the numbers will differ slightly. The run scripts read the OpenAI API key from a file named `ChatGPT_API_Key` in the project folder; create this file yourself. It is listed in `.gitignore` and is not part of the repository.
 
@@ -412,5 +531,35 @@ python3 posthoc_analysis.py
 # Review checks (no API calls, a few seconds). These also read the existing main results under results/
 python3 review_checks.py
 ```
+
+Experiment 2 (about $8 in total). The scripts write to `results/exp2-gpt-6.1-terra/`; to rerun from scratch, first move that folder away. The data download is about 65 MB. The samples, donors, pairs and A/B orders are fixed by the seed, so the items are identical on a rerun; the model's choices are random and will differ slightly.
+
+```bash
+# Data (PRISM, Hugging Face; check the SHA-256 against exp2_plan.md)
+mkdir -p data/prism
+curl -sSL --fail -o data/prism/survey.jsonl https://huggingface.co/datasets/HannahRoseKirk/prism-alignment/resolve/18ab5cfb37456f4ec8cbc00212ce54cf7b1239f6/survey.jsonl
+curl -sSL --fail -o data/prism/conversations.jsonl https://huggingface.co/datasets/HannahRoseKirk/prism-alignment/resolve/18ab5cfb37456f4ec8cbc00212ce54cf7b1239f6/conversations.jsonl
+shasum -a 256 data/prism/*.jsonl
+
+# Descriptive statistics (no API calls)
+python3 -I exp2_describe.py data/prism/survey.jsonl data/prism/conversations.jsonl
+
+# Pilot (about $0.5), then main (about $6.6); --n follows the rule in the plan
+python3 -I exp2_build.py --stage pilot
+python3 -I exp2_run.py --stage pilot
+python3 -I exp2_build.py --stage main --n 2000
+python3 -I exp2_run.py --stage main
+
+# Model-free analyses and verdicts (no API calls)
+python3 -I exp2_free.py
+python3 -I exp2_analyze.py
+
+# Exploratory ablation (about $1), then rerun the analysis to add it to summary.md
+python3 -I exp2_build.py --stage ablation --n 500
+python3 -I exp2_run.py --stage ablation
+python3 -I exp2_analyze.py
+```
+
+`exp2_run.py` stops submitting calls once the estimated spend over all stages reaches $9.00, and a rerun of the same command continues where it stopped.
 
 `behavior_judge.py` defaults to `claude-opus-5-5` with effort low; the model is written out above only for clarity. If rating is interrupted, rerunning the same command continues where it stopped. Costs are estimated from list prices and token counts.
