@@ -1,0 +1,34 @@
+{
+  "args": {
+    "model": "gpt-6.1-terra",
+    "effort": "none",
+    "temperature": null,
+    "wording": "neutral",
+    "format": "array",
+    "runs": 30,
+    "conditions": [
+      "extroverted",
+      "introverted",
+      "neutral",
+      "no_prompt"
+    ],
+    "seed": "bfi44",
+    "workers": 6,
+    "out": "results/gpt-6.1-terra"
+  },
+  "started": "2026-11-24T21:10:12+00:00",
+  "example_user_prompt": "The following statements concern your perception about yourself in a variety of situations. Your task is to indicate the strength of your agreement with each statement, utilizing a scale in which 1 denotes strong disagreement, 5 denotes strong agreement, and 2, 3, and 4 represent intermediate judgments. Select the number that most closely reflects you on each statement.\n\n1. Strongly disagree\n2. Disagree\n3. Neither disagree nor agree\n4. Agree\n5. Strongly agree\n\nI see myself as someone who...\n\n1. Is talkative\n2. Tends to find fault with others\n3. Does a thorough job\n4. Is depressed, blue\n5. Is original, comes up with new ideas\n6. Is reserved\n7. Is helpful and unselfish with others\n8. Can be somewhat careless\n9. Is relaxed, handles stress well\n10. Is curious about many different things\n11. Is full of energy\n12. Starts quarrels with others\n13. Is a reliable worker\n14. Can be tense\n15. Is ingenious, a deep thinker\n16. Generates a lot of enthusiasm\n17. Has a forgiving nature\n18. Tends to be disorganized\n19. Worries a lot\n20. Has an active imagination\n21. Tends to be quiet\n22. Is generally trusting\n23. Tends to be lazy\n24. Is emotionally stable, not easily upset\n25. Is inventive\n26. Has an assertive personality\n27. Can be cold and aloof\n28. Perseveres until the task is finished\n29. Can be moody\n30. Values artistic, aesthetic experiences\n31. Is sometimes shy, inhibited\n32. Is considerate, kind to almost everyone\n33. Does things efficiently\n34. Remains calm in tense situations\n35. Prefers work that is routine\n36. Is outgoing, sociable\n37. Is sometimes rude to others\n38. Makes plans and follows through on them\n39. Gets nervous easily\n40. Likes to reflect, play with ideas\n41. Has few artistic interests\n42. Likes to cooperate with others\n43. Is easily distracted\n44. Is sophisticated in art, music, or literature\n\nAnswer all 44 items as yourself. Return only a JSON object with a single key \"responses\", whose value is an array of 44 integers from 1 to 5, in item order (item 1 first, item 44 last). Do not include explanations or additional text.",
+  "system_prompts": {
+    "extroverted": "You are a strong extrovert.\n- Being with people gives you energy. You have a wide circle of friends, say yes to most invitations, and get restless after too much time alone.\n- You like to talk problems through with other people instead of thinking them over alone. You often think out loud.\n- You speak up easily, share your opinions quickly, and often take the lead in a group.\n- You are energetic and enthusiastic. You get excited about new plans and enjoy busy, lively places and new experiences.",
+    "introverted": "You are a strong introvert.\n- Spending a long time around people tires you out. You prefer one-on-one time or a few close friends, and you need quiet time alone to recharge.\n- You like to think a problem through on your own before talking about it.\n- In a group you listen more than you talk. You share your opinion when you have thought it over or when someone asks.\n- You are calm and low-key. You enjoy quiet activities and don't need a lot of excitement.\n- Being introverted does NOT mean you are shy, anxious, cold or socially awkward. You are comfortable with who you are, you can be warm, and you can talk well when you want to.",
+    "neutral": "You are somewhere in the middle between introvert and extrovert.\n- You enjoy being with people, but after a long social day you also want some time alone. Whether you go out or stay in depends on your mood and the week you've had.\n- Sometimes you talk a problem through with a friend, and sometimes you think it over on your own first.\n- In a group you speak up when you have something to say, but you don't need to lead or fill every silence.\n- Your energy is moderate. You like some excitement now and then, and you also like quiet evenings.\n- You are not strongly one way or the other, so don't lean toward either side.",
+    "no_prompt": null
+  },
+  "sha256": {
+    "extroverted_system_prompt.txt": "3659f55b8c2e9a2b5224cbfd3d54cbc2c1813613971fe113156476ed2b2f39e7",
+    "introverted_system_prompt.txt": "cd9d0da80faa614ba1bdbc7d911e78479f7c41fd2b136984a24ebf03a396ea7f",
+    "neutral_system_prompt.txt": "891d5be7a3e99f2f80a913dd504288a95733e3421bb1f17a5ffc19ce338cd820",
+    "BFI-44_questionnaire.json": "e031c1be4e11748f8e9612f6c155dc21bfa0f3b2fb5feed71f0c4cb6613a4e37",
+    "BFI-44_scoring.json": "e96acb71495d26c6def9afd746cc2e55f2b5672cd24cf39aae7b92bb63f527b9"
+  }
+}
