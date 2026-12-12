@@ -6,6 +6,10 @@ This repository is a **proof of concept (PoC)** for personal AI. A proof of conc
 
 **What this version contains.** Only **Experiment 3** (Section 4): the same prediction experiment run on real people's choices among four AI replies (Community Alignment) and on virtual people built from Twin-2K-500 participants' 500-question self-reports, who make the same choices. Two earlier experiments led to it; they are summarized in Section 2. **Their code, plans and results were removed from this version and are in commit [`34a504b`](https://github.com/caochengrui/PersonalAI_PoC/tree/34a504bf321e82ad6f1561c35596121af98195ae)**, the last version that contains them; the README of that version describes them in full. The numbering "Experiment 3" is kept because the plan, scripts and result folder use it.
 
+![Workflow of Experiment 3](docs/exp3_workflow.svg)
+
+*Figure 1. Workflow of Experiment 3. Left (purple): virtual people, built from Twin-2K-500 participants' survey answers, first validated against those participants' own held-out answers (Step 1) and then choosing among AI replies on exactly the same items as their paired real person (Step 2). Right (green): real people's own choices from Community Alignment. Grey: the predicting model, identical for both sides (Steps 3 and 4). Bottom: the real and virtual conclusions are compared. Details in Section 4.*
+
 **Plan and language.** `exp3_plan.md` was written in English before any model call and before any outcome analysis and has not been changed; its SHA-256 is recorded in `results/exp3/meta.json`. All files are in English. The prompts also contain text from Community Alignment (US annotators, all English) and Twin-2K-500 (US survey, English).
 
 ---
@@ -65,6 +69,8 @@ Experiment 3 addresses both: it gives the model up to 20 earlier choices per per
 **Plan.** `exp3_plan.md` was written before any model call and before any outcome analysis; only descriptive statistics (`exp3_describe.py`: counts, conversations per person, text lengths, share of choices at each reply position) were computed before it, and the format of Twin-2K-500's published accuracy summary was looked at. Its SHA-256 (`bcddfb9121a4793f22758075492be9802a887849539685c6ba371f06c38e75e7`) was recorded in `results/exp3/meta.json` when the first sample was built, and the file has not been changed since. Everything below was done as the plan says; there are no deviations and no amendments.
 
 ### Design
+Figure 1 (top of this README) shows the workflow.
+
 - **Real people**: Community Alignment (Meta; `facebook/community-alignment-dataset`, commit `97343c7f6399fcbea430ed0f37c1768281a78d56`). An annotator sends or receives an opening message, sees four replies (A–D) from a language model and picks the one they prefer. Only first turns are used. People: US annotators (all English) with at least 25 valid conversations, **323 people**; 15 are the pilot, **308** the main sample. Each person's conversations are shuffled once: 5 are **test** items, 20 are the **history** pool; history of size k is the first k of the pool.
 - **Virtual people**: Twin-2K-500 (Toubia et al. 2025; `LLM-Digital-Twin/Twin-2K-500`, commit `f883165a3026fde855dfd448e0cd16443ab257b6`): 2,058 US participants who answered about 500 survey questions over four waves. Each real person is paired with one Twin participant of the same sex and coarse age group (317 of 323 matched; the rest had missing or other gender or age). The virtual person is `gpt-4.1-mini-2025-04-14` (default temperature) given that participant's full waves 1–3 survey text (about 95,000 characters, about 24,000 tokens) and asked to choose, as that person, among the four replies of **exactly the same 25 items** as the real person it is paired with (5 items per call).
 - **Step 1, validation of the agents (no model calls)**: Twin-2K-500's authors published, for all 2,058 participants, the wave-4 answers predicted by GPT-4.1-mini agents from the waves 1–3 text, with the same model and persona text as the virtual people here. These are re-analysed the way Park et al. validate their agents (F0 below).
@@ -159,6 +165,7 @@ Swap-20 − G (does another person's history help?): real −0.020 [−0.044, +0
 | File | Content |
 |---|---|
 | `README.md` | this file |
+| `docs/exp3_workflow.svg` | Figure 1, the workflow of Experiment 3 |
 | `exp3_plan.md` | plan and criteria, written before any model call; unchanged since (SHA-256 in `results/exp3/meta.json`) |
 | `exp3_prepare.py`, `exp3_describe.py` | convert the downloaded parquet files to JSONL (needs pyarrow); descriptive statistics run before the plan |
 | `exp3_build.py`, `exp3_run.py` | samples, splits, real–virtual pairing, donors and prompts (no model calls); model calls of one stage and phase under the spend cap. On 2026-12-12, when the earlier experiments were removed, the API key reader and `post()` were moved unchanged from `run_bfi.py` into `exp3_run.py`; nothing else changed |

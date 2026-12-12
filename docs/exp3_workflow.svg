@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 1000" width="960" height="1000" role="img" aria-label="Workflow of Experiment 3: the same prediction experiment is run on real people from Community Alignment and on virtual people built from Twin-2K-500 self-reports, and the conclusions are compared." font-family="Helvetica, Arial, sans-serif">
+  <title>Experiment 3 workflow</title>
+  <desc>Left column: Twin-2K-500 participants become virtual people played by GPT-4.1-mini, validated on the participants' own held-out survey answers, and then choose among AI replies on the same items as real people. Right column: Community Alignment real people's choices, split into 5 test and 20 history items. A shared predictor, gpt-6.1-terra, predicts each person's test choices with no information, their own k earlier choices, or another person's k earlier choices. Results for real and virtual people are compared.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M1 1 L9 5 L1 9 z" fill="#6b6b6b"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="960" height="1000" fill="#ffffff"/>
+
+  <!-- Title and column headers -->
+  <text x="480" y="36" text-anchor="middle" font-size="18" font-weight="700" fill="#1a1a1a">Experiment 3 workflow: the same prediction experiment on real and virtual people</text>
+  <text x="220" y="72" text-anchor="middle" font-size="12" font-weight="700" letter-spacing="1" fill="#534AB7">VIRTUAL PEOPLE</text>
+  <text x="740" y="72" text-anchor="middle" font-size="12" font-weight="700" letter-spacing="1" fill="#0F6E56">REAL PEOPLE</text>
+
+  <!-- Row A: data -->
+  <rect x="30" y="86" width="380" height="80" rx="8" fill="#EEEDFE" stroke="#534AB7"/>
+  <text x="220" y="111" text-anchor="middle" font-size="14" font-weight="700" fill="#3C3489">Twin-2K-500</text>
+  <text x="220" y="131" text-anchor="middle" font-size="12" fill="#3C3489">2,058 US participants, ~500 survey questions</text>
+  <text x="220" y="149" text-anchor="middle" font-size="12" fill="#3C3489">in 4 waves; wave 4 repeats 88 of them (retest)</text>
+
+  <rect x="550" y="86" width="380" height="80" rx="8" fill="#E1F5EE" stroke="#0F6E56"/>
+  <text x="740" y="111" text-anchor="middle" font-size="14" font-weight="700" fill="#085041">Community Alignment</text>
+  <text x="740" y="131" text-anchor="middle" font-size="12" fill="#085041">real people pick the best of 4 AI replies</text>
+  <text x="740" y="149" text-anchor="middle" font-size="12" fill="#085041">308 US annotators, at least 25 chats each</text>
+
+  <line x1="220" y1="166" x2="220" y2="204" stroke="#6b6b6b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="740" y1="166" x2="740" y2="204" stroke="#6b6b6b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Row B -->
+  <rect x="30" y="206" width="380" height="100" rx="8" fill="#EEEDFE" stroke="#534AB7"/>
+  <text x="220" y="231" text-anchor="middle" font-size="14" font-weight="700" fill="#3C3489">Step 1 · Validate the virtual people</text>
+  <text x="220" y="251" text-anchor="middle" font-size="12" fill="#3C3489">Twin's published GPT-4.1-mini agents (no API calls)</text>
+  <text x="220" y="269" text-anchor="middle" font-size="12" fill="#3C3489">predict each person's own wave-4 answers</text>
+  <text x="220" y="289" text-anchor="middle" font-size="12" font-weight="700" fill="#3C3489">→ 0.86 of retest; +4.5 pts over demographics</text>
+
+  <rect x="550" y="206" width="380" height="100" rx="8" fill="#E1F5EE" stroke="#0F6E56"/>
+  <text x="740" y="231" text-anchor="middle" font-size="14" font-weight="700" fill="#085041">Split each person's 25 chats</text>
+  <text x="740" y="258" text-anchor="middle" font-size="12" fill="#085041">5 test items: the choices to predict</text>
+  <text x="740" y="280" text-anchor="middle" font-size="12" fill="#085041">20 history items, shown as k = 5, 10 or 20</text>
+
+  <line x1="220" y1="306" x2="220" y2="344" stroke="#6b6b6b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="230" y="330" font-size="11" fill="#555555">same model, same survey text</text>
+  <line x1="740" y1="306" x2="740" y2="344" stroke="#6b6b6b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Dashed link: same items -->
+  <path d="M550 256 L480 256 L480 386 L413 386" fill="none" stroke="#6b6b6b" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+  <rect x="424" y="292" width="112" height="44" fill="#ffffff"/>
+  <text x="480" y="309" text-anchor="middle" font-size="11" fill="#555555">same 25 items;</text>
+  <text x="480" y="325" text-anchor="middle" font-size="11" fill="#555555">paired by sex, age</text>
+
+  <!-- Row C -->
+  <rect x="30" y="346" width="380" height="80" rx="8" fill="#EEEDFE" stroke="#534AB7"/>
+  <text x="220" y="371" text-anchor="middle" font-size="14" font-weight="700" fill="#3C3489">Step 2 · Virtual people choose</text>
+  <text x="220" y="391" text-anchor="middle" font-size="12" fill="#3C3489">GPT-4.1-mini reads one participant's survey text</text>
+  <text x="220" y="409" text-anchor="middle" font-size="12" fill="#3C3489">and picks the best of 4 replies, as that person</text>
+
+  <rect x="550" y="346" width="380" height="80" rx="8" fill="#E1F5EE" stroke="#0F6E56"/>
+  <text x="740" y="371" text-anchor="middle" font-size="14" font-weight="700" fill="#085041">Real people's own choices</text>
+  <text x="740" y="391" text-anchor="middle" font-size="12" fill="#085041">the reply each person actually picked</text>
+  <text x="740" y="409" text-anchor="middle" font-size="12" fill="#085041">on the same 25 items</text>
+
+  <line x1="220" y1="426" x2="220" y2="474" stroke="#6b6b6b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="230" y="454" font-size="11" fill="#555555">virtual choices</text>
+  <line x1="740" y1="426" x2="740" y2="474" stroke="#6b6b6b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="750" y="454" font-size="11" fill="#555555">real choices</text>
+
+  <!-- Row D: shared predictor -->
+  <rect x="130" y="476" width="700" height="110" rx="8" fill="#F1F3F5" stroke="#5E5E5E"/>
+  <text x="480" y="502" text-anchor="middle" font-size="14" font-weight="700" fill="#2b2b2b">Steps 3 and 4 · Predict each person's 5 test choices</text>
+  <text x="480" y="524" text-anchor="middle" font-size="12" fill="#2b2b2b">gpt-6.1-terra; identical prompts for real and virtual people; it never sees a Twin profile</text>
+  <text x="480" y="548" text-anchor="middle" font-size="12" fill="#2b2b2b"><tspan font-weight="700">G</tspan> = no information about the person</text>
+  <text x="480" y="568" text-anchor="middle" font-size="12" fill="#2b2b2b"><tspan font-weight="700">Own-k</tspan> = this person's k earlier choices   ·   <tspan font-weight="700">Swap-k</tspan> = another person's k earlier choices</text>
+
+  <line x1="220" y1="586" x2="220" y2="634" stroke="#6b6b6b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="230" y="614" font-size="11" fill="#555555">scored against virtual choices</text>
+  <line x1="740" y1="586" x2="740" y2="634" stroke="#6b6b6b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="750" y="614" font-size="11" fill="#555555">scored against real choices</text>
+
+  <!-- Row E: results -->
+  <rect x="30" y="636" width="380" height="112" rx="8" fill="#EEEDFE" stroke="#534AB7"/>
+  <text x="220" y="661" text-anchor="middle" font-size="14" font-weight="700" fill="#3C3489">Virtual people (V1–V3)</text>
+  <text x="48" y="685" font-size="12" fill="#3C3489">V2  Own-20 − Swap-20: +1.2 pts, p = 0.37</text>
+  <text x="48" y="705" font-size="12" fill="#3C3489">V3  Own-20 − G: +8.1 pts, p = 0.0001  ✓</text>
+  <text x="48" y="725" font-size="12" fill="#3C3489">V1  (primary) growth k = 5 → 20: −0.3 pts, p = 0.90</text>
+
+  <rect x="550" y="636" width="380" height="112" rx="8" fill="#E1F5EE" stroke="#0F6E56"/>
+  <text x="740" y="661" text-anchor="middle" font-size="14" font-weight="700" fill="#085041">Real people (H1–H3)</text>
+  <text x="568" y="685" font-size="12" font-weight="700" fill="#085041">H2  Own-20 − Swap-20: +6.7 pts, p = 0.0001  ✓</text>
+  <text x="568" y="705" font-size="12" fill="#085041">H3  Own-20 − G: +4.7 pts, p = 0.0002  ✓</text>
+  <text x="568" y="725" font-size="12" fill="#085041">H1  (primary) growth k = 5 → 20: +2.6 pts, p = 0.08</text>
+
+  <line x1="220" y1="748" x2="220" y2="796" stroke="#6b6b6b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="740" y1="748" x2="740" y2="796" stroke="#6b6b6b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Row F: comparison -->
+  <rect x="130" y="798" width="700" height="92" rx="8" fill="#FFF4E0" stroke="#B26B00"/>
+  <text x="480" y="824" text-anchor="middle" font-size="14" font-weight="700" fill="#6B3E00">C · Compare the conclusions (virtual − real)</text>
+  <text x="480" y="848" text-anchor="middle" font-size="12" fill="#6B3E00">Own-20 − Swap-20: −5.5 pts [−9.2, −2.0], p = 0.003 → the conclusions disagree</text>
+  <text x="480" y="870" text-anchor="middle" font-size="12" font-weight="700" fill="#6B3E00">Virtual people understate individual differences; evidence for personal AI must come from real people</text>
+
+  <!-- Order of work -->
+  <text x="480" y="926" text-anchor="middle" font-size="12" fill="#444444"><tspan font-weight="700">Order of work:</tspan>  plan pre-registered (SHA-256 recorded)  →  pilot, 15 people (accuracy not computed)  →  main, 308 people  →  analysis</text>
+
+  <!-- Legend -->
+  <rect x="236" y="954" width="14" height="14" rx="3" fill="#E1F5EE" stroke="#0F6E56"/>
+  <text x="256" y="966" font-size="12" fill="#444444">real people</text>
+  <rect x="346" y="954" width="14" height="14" rx="3" fill="#EEEDFE" stroke="#534AB7"/>
+  <text x="366" y="966" font-size="12" fill="#444444">virtual people</text>
+  <rect x="470" y="954" width="14" height="14" rx="3" fill="#F1F3F5" stroke="#5E5E5E"/>
+  <text x="490" y="966" font-size="12" fill="#444444">shared by both sides</text>
+  <rect x="628" y="954" width="14" height="14" rx="3" fill="#FFF4E0" stroke="#B26B00"/>
+  <text x="648" y="966" font-size="12" fill="#444444">comparison</text>
+</svg>
