@@ -1,0 +1,107 @@
+main/pred: 308 people, 20020 calls, about 96.36M input tokens (4 characters per token) -> pred_items_main.jsonl
+main/pred: 0 done, 20020 to run in 4004 groups; estimated spend so far $43.140
+250 calls this run, spend $44.35
+500 calls this run, spend $45.57
+750 calls this run, spend $46.78
+1000 calls this run, spend $47.99
+1250 calls this run, spend $49.20
+1500 calls this run, spend $50.43
+1750 calls this run, spend $51.64
+2000 calls this run, spend $52.86
+2250 calls this run, spend $54.05
+2500 calls this run, spend $55.24
+2750 calls this run, spend $56.45
+3000 calls this run, spend $57.66
+3250 calls this run, spend $58.86
+3500 calls this run, spend $60.10
+3750 calls this run, spend $61.30
+4000 calls this run, spend $62.52
+4250 calls this run, spend $63.73
+4500 calls this run, spend $64.95
+4750 calls this run, spend $66.13
+5000 calls this run, spend $67.32
+5250 calls this run, spend $68.52
+5500 calls this run, spend $69.73
+5750 calls this run, spend $70.92
+6000 calls this run, spend $72.13
+6250 calls this run, spend $73.33
+6500 calls this run, spend $74.52
+6750 calls this run, spend $75.72
+7000 calls this run, spend $76.93
+7250 calls this run, spend $78.12
+7500 calls this run, spend $79.35
+7750 calls this run, spend $80.54
+8000 calls this run, spend $81.74
+8250 calls this run, spend $82.91
+8500 calls this run, spend $84.14
+8750 calls this run, spend $85.33
+9000 calls this run, spend $86.55
+9250 calls this run, spend $87.74
+9500 calls this run, spend $88.94
+9750 calls this run, spend $90.16
+10000 calls this run, spend $91.38
+10250 calls this run, spend $92.57
+10500 calls this run, spend $93.77
+10750 calls this run, spend $94.99
+11000 calls this run, spend $96.20
+11250 calls this run, spend $97.37
+11500 calls this run, spend $98.58
+11750 calls this run, spend $99.82
+12000 calls this run, spend $100.99
+12250 calls this run, spend $102.19
+12500 calls this run, spend $103.42
+12750 calls this run, spend $104.61
+13000 calls this run, spend $105.81
+13250 calls this run, spend $107.03
+13500 calls this run, spend $108.23
+13750 calls this run, spend $109.48
+14000 calls this run, spend $110.69
+14250 calls this run, spend $111.91
+14500 calls this run, spend $113.13
+14750 calls this run, spend $114.34
+15000 calls this run, spend $115.55
+15250 calls this run, spend $116.73
+15500 calls this run, spend $117.94
+15750 calls this run, spend $119.18
+16000 calls this run, spend $120.41
+16250 calls this run, spend $121.60
+16500 calls this run, spend $122.82
+16750 calls this run, spend $124.03
+17000 calls this run, spend $125.23
+17250 calls this run, spend $126.46
+17500 calls this run, spend $127.68
+17750 calls this run, spend $128.89
+18000 calls this run, spend $130.13
+18250 calls this run, spend $131.33
+18500 calls this run, spend $132.57
+18750 calls this run, spend $133.89
+19000 calls this run, spend $135.26
+19250 calls this run, spend $136.64
+19500 calls this run, spend $138.02
+19750 calls this run, spend $139.38
+20000 calls this run, spend $140.75
+finished: 20020 recorded this run
+# Exp 3 run report: main / pred
+
+- calls planned 20020, recorded 20020, valid 20020 (100.0%)
+- people 308; estimated cost of this phase $97.721 (cap prices), per person $0.3173
+- input tokens 77,215,508, of which reported cached 234,751 (0.3%); output tokens 240,240; mean input tokens per call 3857
+- models returned: {'gpt-6.1-terra': 20020}
+- estimated spend across all exp3 stages $140.860 (cap $180.00)
+
+| side | condition | k | valid calls | A | B | C | D |
+|---|---|---|---|---|---|---|---|
+| both | G | 0 | 1540 | 0.332 | 0.070 | 0.057 | 0.540 |
+| real | Own | 5 | 1540 | 0.438 | 0.083 | 0.079 | 0.400 |
+| real | Own | 10 | 1540 | 0.469 | 0.069 | 0.075 | 0.386 |
+| real | Own | 20 | 1540 | 0.477 | 0.067 | 0.075 | 0.381 |
+| real | Swap | 5 | 1540 | 0.466 | 0.083 | 0.076 | 0.375 |
+| real | Swap | 10 | 1540 | 0.478 | 0.085 | 0.062 | 0.375 |
+| real | Swap | 20 | 1540 | 0.475 | 0.088 | 0.072 | 0.366 |
+| virtual | Own | 5 | 1540 | 0.490 | 0.092 | 0.064 | 0.355 |
+| virtual | Own | 10 | 1540 | 0.520 | 0.094 | 0.046 | 0.340 |
+| virtual | Own | 20 | 1540 | 0.552 | 0.087 | 0.044 | 0.317 |
+| virtual | Swap | 5 | 1540 | 0.506 | 0.076 | 0.064 | 0.354 |
+| virtual | Swap | 10 | 1540 | 0.533 | 0.070 | 0.045 | 0.351 |
+| virtual | Swap | 20 | 1540 | 0.558 | 0.069 | 0.040 | 0.333 |
+
