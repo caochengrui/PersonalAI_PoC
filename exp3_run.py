@@ -8,7 +8,7 @@ The end-of-run report never computes accuracy (the pilot must not).
 
     python3 -I exp3_run.py --stage pilot --phase sim
 """
-import argparse, json, sys, threading, time, urllib.error
+import argparse, json, sys, threading, time, urllib.error, urllib.request
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor, FIRST_COMPLETED, wait
 from datetime import datetime, timezone
@@ -16,9 +16,21 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from exp3_build import (CAP, EFFORT, LETTERS, OUT, PRED_INSTRUCTIONS, PRED_MODEL, PRED_SCHEMA, PRICES,
-                        SIM_INSTRUCTIONS, SIM_MODEL, SIM_SCHEMA)
-from run_bfi import KEY, post
+from exp3_build import (CAP, EFFORT, LETTERS, OUT, PRED_INSTRUCTIONS, PRED_MODEL, PRED_SCHEMA, PRICES,  # noqa: E402
+                        ROOT, SIM_INSTRUCTIONS, SIM_MODEL, SIM_SCHEMA)
+
+# OpenAI Responses API. The key is read from ChatGPT_API_Key (not in the repository) and never written out.
+# KEY and post() were moved here unchanged from run_bfi.py (removed with the earlier experiments).
+URL = "https://api.openai.com/v1/responses"
+KEY = (ROOT / "ChatGPT_API_Key").read_text().strip()
+
+
+def post(payload):
+    req = urllib.request.Request(URL, json.dumps(payload).encode(), {
+        "Authorization": "Bearer " + KEY, "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return json.load(r)
+
 
 RESERVE = {SIM_MODEL: 32000 * PRICES[SIM_MODEL][0], PRED_MODEL: 12000 * PRICES[PRED_MODEL][0]}  # per call in flight
 
