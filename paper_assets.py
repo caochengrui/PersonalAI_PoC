@@ -101,6 +101,7 @@ def add_diff(V, key, d, comparison=False):
     V[f"{key}.est"] = m(f"{d['est']:+.3f}")
     V[f"{key}.ci"] = m(f"[{d['lo']:+.3f}, {d['hi']:+.3f}]")
     V[f"{key}.pp"] = m(pp(d["est"]))
+    V[f"{key}.ppabs"] = m(f"{abs(d['est']) * 100:.1f}")  # for prose that states the direction in words
     V[f"{key}.ppci"] = m(f"[{pp(d['lo'])}, {pp(d['hi'])}]")
     if d["p"] is not None:
         V[f"{key}.p"] = m(ptxt(d["p"]))
