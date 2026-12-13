@@ -8,3 +8,9 @@ __pycache__/
 
 # Experiment 3 prompt files (about 590 MB); exp3_build.py rebuilds them, SHA-256 in results/exp3/meta.json
 /results/exp3/*_items_*.jsonl
+
+# Paper: its own git repo, synced with Overleaf
+/paper/
+
+# Overleaf Git token
+/overleaf_git_token.txt
