@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Numbers and tables for the paper, taken from the analysis output.
 
-Reads results/exp3/summary.md (written by exp3_analyze.py) and results/exp3/free_summary.md (exp3_free.py) and
-writes paper/generated/: numbers.tex, which defines \\res{key} for every number the paper quotes, and the tables
-tab_*.tex. No model calls and no new statistics: if the results change, rerun the analysis scripts first.
+Reads results/exp3/summary.md (written by exp3_analyze.py), results/exp3/free_summary.md (exp3_free.py), the run
+reports results/exp3/run_report_*.md (exp3_run.py) and the settings in results/exp3/meta.json, and writes
+paper/generated/: numbers.tex, which defines \\res{key} for every number the paper quotes, the tables tab_*.tex and
+the figure fig_accuracy.tex (pgfplots code; main.tex loads pgfplots). No model calls and no new statistics: if the
+results change, rerun the analysis scripts first.
 
     python3 -I paper_assets.py
 """
@@ -213,7 +215,68 @@ def collect():
         V[f"f3.{side}.sd"] = m(r[6])
     add_prop(V, "f3.agree", prop(line(f3, "Item-level agreement")))
     add_prop(V, "f3.gagree", prop(line(f3, "For comparison")))
+    mc = re.search(r"Columns used: (\d+) of (\d+)", "\n".join(section(f, "F0.")))
+    if not mc:
+        sys.exit("paper_assets: F0 column count not found")
+    V["f0.columns"] = mc.group(1)
+
+    settings(V, meta)
+    runs(V, T)
     return V, T
+
+
+def intc(x):
+    return f"{int(str(x).replace(',', '')):,}".replace(",", "{,}")
+
+
+def settings(V, meta):
+    """Fixed settings of the plan, as recorded in meta.json (not results, but quoted in the paper)."""
+    V["set.seed"] = str(meta["seed"])
+    V["set.ks"] = ", ".join(str(k) for k in meta["ks"])
+    V["set.cut.hist"], V["set.cut.test"] = str(meta["cut_hist_words"]), str(meta["cut_test_words"])
+    V["set.effort"] = meta["effort"]
+    V["set.cap"] = f"\\${meta['cap_usd']:.0f}"
+    V["set.sha.plan"] = meta["sha256"]["exp3_plan.md"]
+    for model, key in ((meta["sim_model"], "sim"), (meta["pred_model"], "pred")):
+        pin, pout = meta["cap_prices_per_token"][model]
+        V[f"set.price.{key}.in"], V[f"set.price.{key}.out"] = f"\\${pin * 1e6:.2f}", f"\\${pout * 1e6:.2f}"
+
+
+RUN_LINES = {
+    "calls": re.compile(r"calls planned (\d+), recorded (\d+), valid (\d+) \(([\d.]+)%\)"),
+    "cost": re.compile(r"people (\d+); estimated cost of this phase \$([\d.]+) \(cap prices\)"),
+    "tokens": re.compile(r"input tokens ([\d,]+), of which reported cached [\d,]+ \(([\d.]+)%\); "
+                         r"output tokens ([\d,]+); mean input tokens per call (\d+)"),
+    "total": re.compile(r"estimated spend across all exp3 stages \$([\d.]+) \(cap \$([\d.]+)\)"),
+}
+
+
+def runs(V, T):
+    """Calls, validity, tokens and estimated cost of each stage, from results/exp3/run_report_*.md."""
+    T["runs"] = []
+    for stage in ("pilot", "main"):
+        for phase in ("sim", "pred"):
+            txt = (RES / f"run_report_{stage}_{phase}.md").read_text()
+            got = {}
+            for name, rx in RUN_LINES.items():
+                mm = rx.search(txt)
+                if not mm:
+                    sys.exit(f"paper_assets: '{name}' line not found in run_report_{stage}_{phase}.md")
+                got[name] = mm.groups()
+            planned, _, valid, pct = got["calls"]
+            people, cost = got["cost"]
+            tokin, cached, tokout, mean = got["tokens"]
+            key = f"run.{stage}.{phase}"
+            V[f"{key}.people"], V[f"{key}.calls"], V[f"{key}.valid"] = intc(people), intc(planned), intc(valid)
+            V[f"{key}.validpct"] = f"{float(pct):.1f}\\%"
+            V[f"{key}.cost"] = f"\\${float(cost):.2f}"
+            V[f"{key}.tokin"], V[f"{key}.tokout"], V[f"{key}.meantok"] = intc(tokin), intc(tokout), intc(mean)
+            V[f"{key}.cachedpct"] = f"{float(cached):.1f}\\%"
+            T["runs"].append((stage, phase, int(people), int(planned), int(valid), float(pct), int(tokin.replace(",", "")),
+                              float(cached), float(cost)))
+            if stage == "main" and phase == "pred":
+                V["run.total.cost"] = f"\\${float(got['total'][0]):.2f}"
+    V["run.total.calls"] = intc(sum(r[3] for r in T["runs"]))
 
 
 # ---------- writing ----------
@@ -306,14 +369,75 @@ def tab_validation(T):
     return "\n".join(L) + "\n"
 
 
+def tab_runs(T):
+    names = {"sim": "Virtual people choose", "pred": "Prediction"}
+    L = [HEADER + provenance(), "\\begin{tabular}{@{}llrrrrr@{}}", "\\toprule",
+         "Stage & Phase & People & Calls & Valid & Input tokens (cached) & Cost (cap prices) \\\\", "\\midrule"]
+    for stage, phase, people, calls, valid, pct, tokin, cached, cost in T["runs"]:
+        L.append(f"{stage.capitalize()} & {names[phase]} & {people:,} & {calls:,} & {pct:.1f}\\% & "
+                 f"{tokin:,} ({cached:.1f}\\%) & \\${cost:.2f} \\\\".replace(",", "{,}"))
+    total = sum(r[3] for r in T["runs"])
+    L += ["\\midrule", f"Total & & & {total:,} & & & \\${sum(r[8] for r in T['runs']):.2f} \\\\".replace(",", "{,}"),
+          "\\bottomrule", "\\end{tabular}"]
+    return "\n".join(L) + "\n"
+
+
+def fig_accuracy(T):
+    """Accuracy against history size, Own and Swap, with the uninformed model G as a reference band (pgfplots)."""
+    dodge = 0.35
+
+    def coords(side, cond, shift):
+        pts = []
+        for k in (5, 10, 20):
+            d = T[f"acc.{side}.{cond.lower()}{k}"]
+            pts.append(f"({k + shift:.2f},{d['est']:.3f}) += (0,{d['hi'] - d['est']:.3f}) -= (0,{d['est'] - d['lo']:.3f})")
+        return " ".join(pts)
+
+    L = [HEADER + provenance(),
+         "% Own and Swap are dodged by +/-" f"{dodge} on the k axis so that their intervals do not overlap.",
+         "\\begin{tikzpicture}",
+         "\\definecolor{accown}{HTML}{257DE0}",
+         "\\definecolor{accswap}{HTML}{F47230}",
+         "\\definecolor{accref}{HTML}{666666}",
+         "\\begin{groupplot}[",
+         "  group style={group size=2 by 1, horizontal sep=0.9cm, y descriptions at=edge left},",
+         "  width=0.5\\linewidth, height=6.2cm,",
+         "  xmin=2, xmax=23, xtick={5,10,20}, xlabel={Earlier choices shown ($k$)},",
+         "  ymin=0.38, ymax=0.62, ytick={0.40,0.45,0.50,0.55,0.60}, ylabel={Accuracy},",
+         "  yticklabel style={/pgf/number format/.cd, fixed, fixed zerofill, precision=2},",
+         "  axis x line*=bottom, axis y line*=left, axis line style={accref}, tick style={accref}, tick align=outside,",
+         "  ymajorgrids, grid style={black!10, line width=0.4pt},",
+         "  title style={font=\\small}, label style={font=\\small}, tick label style={font=\\footnotesize},",
+         "  error bars/error bar style={line width=0.6pt}, error bars/error mark options={rotate=90, mark size=1.5pt},",
+         "]"]
+    for i, (side, title) in enumerate((("real", "Real people"), ("virtual", "Virtual people"))):
+        g = T[f"acc.{side}.G"]
+        opts = f"title={{{title}}}"
+        if i == 0:
+            opts += (", legend style={at={(0.03,0.97)}, anchor=north west, draw=none, fill=white, fill opacity=0.9,"
+                     " text opacity=1, font=\\footnotesize, cells={anchor=west}, row sep=1pt}")
+        L += [f"\\nextgroupplot[{opts}]",
+              f"\\fill[accref, opacity=0.10] (axis cs:2,{g['lo']:.3f}) rectangle (axis cs:23,{g['hi']:.3f});",
+              f"\\addplot[accref, dashed, line width=0.9pt, dash pattern=on 4pt off 3pt, domain=2:23, samples=2] {{{g['est']:.3f}}};",
+              f"\\addplot[accown, line width=1.1pt, mark=*, mark size=2.2pt, mark options={{solid, fill=accown, draw=white, line width=0.4pt}},",
+              f"  error bars/.cd, y dir=both, y explicit] coordinates {{{coords(side, 'Own', -dodge)}}};",
+              f"\\addplot[accswap, line width=1.1pt, mark=square*, mark size=2.0pt, mark options={{solid, fill=accswap, draw=white, line width=0.4pt}},",
+              f"  error bars/.cd, y dir=both, y explicit] coordinates {{{coords(side, 'Swap', dodge)}}};"]
+        if i == 0:
+            L += ["\\legend{G (no information), Own (own history), Swap (another person's history)}"]
+    L += ["\\end{groupplot}", "\\end{tikzpicture}"]
+    return "\n".join(L) + "\n"
+
+
 def main():
     V, T = collect()
     GEN.mkdir(parents=True, exist_ok=True)
     files = {"numbers.tex": numbers_tex(V), "tab_verdicts.tex": tab_verdicts(T), "tab_accuracy.tex": tab_accuracy(T),
-             "tab_gain_by_k.tex": tab_gain_by_k(T), "tab_validation.tex": tab_validation(T)}
+             "tab_gain_by_k.tex": tab_gain_by_k(T), "tab_validation.tex": tab_validation(T),
+             "tab_runs.tex": tab_runs(T), "fig_accuracy.tex": fig_accuracy(T)}
     for name, txt in files.items():
         (GEN / name).write_text(txt)
-    print(f"wrote {len(V)} numbers and {len(files) - 1} tables to {GEN.relative_to(ROOT)}/")
+    print(f"wrote {len(V)} numbers, {len(files) - 2} tables and 1 figure to {GEN.relative_to(ROOT)}/")
 
 
 if __name__ == "__main__":
