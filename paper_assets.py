@@ -2,7 +2,9 @@
 """Numbers and tables for the paper, taken from the analysis output.
 
 Reads results/exp3/summary.md (written by exp3_analyze.py), results/exp3/free_summary.md (exp3_free.py), the run
-reports results/exp3/run_report_*.md (exp3_run.py) and the settings in results/exp3/meta.json, and writes
+reports results/exp3/run_report_*.md (exp3_run.py) and the settings in results/exp3/meta.json; the exploratory analyses
+in results/exp3/posthoc_summary.md (exp3_posthoc.py); and, for the follow-up experiment, summary.md, posthoc_summary.md,
+run_report_*.md and meta.json in results/exp4/ (exp4_analyze.py, exp4_posthoc.py, exp4_run.py). It writes
 paper/generated/: numbers.tex, which defines \\res{key} for every number the paper quotes, the tables tab_*.tex and
 the figure fig_accuracy.tex (pgfplots code; main.tex loads pgfplots). No model calls and no new statistics: if the
 results change, rerun the analysis scripts first.
@@ -14,6 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 RES = ROOT / "results" / "exp3"
+RES4 = ROOT / "results" / "exp4"
 GEN = ROOT / "paper" / "generated"
 
 DIFF = re.compile(r"([+-]\d+\.\d+) \[([+-]\d+\.\d+), ([+-]\d+\.\d+)\](?:, p = (\d+\.\d+))?")
@@ -167,6 +170,11 @@ def collect():
         for (q, side), cell in zip([("gain", "real"), ("overG", "real"), ("gain", "virtual"), ("overG", "virtual")], r[1:]):
             add_diff(V, f"{q}.k{k}.{side}", diff(cell))
             T[f"{q}.k{k}.{side}"] = diff(cell)
+    # k = 20 is the same quantity as H2 and H3: use the interval of the main test, not a second bootstrap of it
+    for q, h in (("gain", "h2"), ("overG", "h3")):
+        for i, side in enumerate(("real", "virtual")):
+            add_diff(V, f"{q}.k20.{side}", T[h][i])
+            T[f"{q}.k20.{side}"] = T[h][i]
 
     # sensitivity: pre-generated opening messages only
     sens = rows(section(s, "Sensitivity"))
@@ -174,6 +182,7 @@ def collect():
         r = row(sens, name.split(" =")[0] if h != "h2" else "gain(20) =")
         for side, cell in (("real", r[1]), ("virtual", r[2]), ("diff", r[3])):
             add_diff(V, f"sens.{h}.{side}", diff(cell), comparison=side == "diff")
+            T[f"sens.{h}.{side}"] = diff(cell)
         V["sens.items"] = f'{int(re.search(r"[(](\d+) items", r[1]).group(1)):,}'.replace(",", "{,}")
 
     # F0-F3 (analyses without model calls)
@@ -222,7 +231,116 @@ def collect():
 
     settings(V, meta)
     runs(V, T)
+    posthoc(V, T)
+    followup(V, T)
     return V, T
+
+
+def posthoc(V, T):
+    """Exploratory analyses of the main experiment, from results/exp3/posthoc_summary.md (keys ph.*)."""
+    s = sections(RES / "posthoc_summary.md")
+    sides = ("real", "virtual")
+    p1 = rows(section(s, "P1."))
+    for side in sides:
+        acc_, split = (r for r in p1 if r[0] == side)  # first table: the rule; second table: the model by letter
+        V[f"ph.letter.{side}.own"], V[f"ph.letter.{side}.donor"] = m(acc_[1]), m(acc_[2])
+        for key, cell in (("letter", acc_[3]), ("same", split[1]), ("different", split[2])):
+            T[f"ph.{key}.{side}"] = diff(cell)
+            add_diff(V, f"ph.{key}.{side}", diff(cell))
+    p3 = rows(section(s, "P3."))
+    for side, name in (("real", "real"), ("virtual", "virtual"), ("diff", "virtual - real")):
+        r = next(x for x in p3 if x[0] == name)
+        for key, cell in (("pre", r[1]), ("written", r[2])):
+            T[f"ph.{key}.{side}"] = diff(cell)
+            add_diff(V, f"ph.{key}.{side}", diff(cell), comparison=side == "diff")
+            V[f"ph.{key}.items"] = intc(re.search(r"[(](\d+) items", cell).group(1))
+    # pre-generated items are the pre-specified sensitivity analysis: use its interval, not a second bootstrap of it
+    for side in ("real", "virtual", "diff"):
+        T[f"ph.pre.{side}"] = T[f"sens.h2.{side}"]
+        add_diff(V, f"ph.pre.{side}", T[f"sens.h2.{side}"], comparison=side == "diff")
+    p2 = section(s, "P2.")
+    r = row(rows(p2), "Median of the other")
+    T["f0.median"] = (prop(r[1]), prop(r[2]))
+    add_prop(V, "ph.median", T["f0.median"][0])
+    add_prop(V, "ph.median.norm", T["f0.median"][1])
+    add_diff(V, "ph.agentmedian", diff(line(p2, "- Agent (full survey text) - median of others, all")))
+    p4 = section(s, "P4.")
+    for key, name in (("d.used.real", "real: two halves"), ("d.used.virtual", "virtual: two halves"),
+                      ("d.pre", "real, all conversations: two halves of the pre-generated"),
+                      ("d.written", "real, all conversations: two halves of the items the person wrote"),
+                      ("d.across", "real, all conversations: pre-generated vs written")):
+        add_diff(V, f"ph.{key}", diff(row(rows(p4), name)[1]))
+    for key, name in (("pre", "pre-generated"), ("written", "person-written")):
+        x = next(re.search(rf"on ([\d.]+)% of the [\d,]+ {name} items", l) for l in p4 if name + " items used" in l)
+        V[f"ph.dshort.{key}"] = f"{float(x.group(1)):.0f}\\%"
+    p5 = rows(section(s, "P5."))
+    for side in sides:
+        r = row(p5, side)
+        V[f"ph.call.{side}.same"], V[f"ph.call.{side}.other"] = m(r[1]), m(r[2])
+        add_diff(V, f"ph.call.{side}", diff(r[3]))
+    p6 = section(s, "P6.")
+    add_prop(V, "ph.agree", prop(line(p6, "- Virtual person and paired real person")))
+    a, b = re.search(r": (\d+) of (\d+)", line(p6, "- Pairs matched")).groups()
+    V["n.matched"], V["n.fallback"] = a, str(int(b) - int(a))
+    V["n.repeated"] = re.search(r": (\d+) of", line(p6, "- Eligible people with an exactly")).group(1)
+
+
+RUN4 = re.compile(r"calls planned (\d+), recorded (\d+), valid (\d+) \(([\d.]+)%\)\n- people (\d+); estimated cost of this stage "
+                  r"\$([\d.]+) .*?\n- input tokens ([\d,]+), of which reported cached ([\d,]+)")
+
+
+def followup(V, T):
+    """The follow-up experiment with shuffled reply order, from results/exp4/ (keys s1-s4, fu.*, run4.*, set4.*)."""
+    s = sections(RES4 / "summary.md")
+    hyp = rows(section(s, "Hypotheses"))
+    for h in ("s1", "s2", "s3", "s4"):
+        r = row(hyp, h.upper())
+        d = diff(r[2])
+        if (r[3] == "holds") != holds(d):
+            sys.exit(f"paper_assets: verdict for {h} disagrees with exp4 summary.md")
+        add_diff(V, h, d)
+        T[h] = d
+    for r in rows(section(s, "Accuracy")):
+        key = f"fu.acc.{r[0].split()[0].lower()}"
+        T[key] = (prop(r[1]), prop(r[2]) if PROP.search(r[2]) else None)
+        add_prop(V, key, T[key][0])
+    for h, r in zip(("s1", "s2", "s3"), rows(section(s, "By item type"))):
+        for key, cell in (("pre", r[1]), ("written", r[2])):
+            add_diff(V, f"{h}.{key}", diff(cell))
+            T[f"{h}.{key}"] = diff(cell)
+    checks = section(s, "Checks")
+    add_diff(V, "fu.letter", diff(line(checks, "- Shuffling")))
+    drift = line(checks, "- Model change")
+    add_diff(V, "fu.drift", diff(drift), comparison=True)
+    V["fu.drift.agree"] = re.search(r"same letter predicted on ([\d.]+)%", drift).group(1) + "\\%"
+
+    q = sections(RES4 / "posthoc_summary.md")
+    q1 = rows(section(q, "Q1."))
+    for key, name in (("all", "All replies"), ("default", "Correct because the default"), ("other", "Correct because another"),
+                      ("binary", "Right about default")):
+        r = row(q1, name)
+        add_diff(V, f"fu.q1.{key}.swap", diff(r[1]))
+        add_diff(V, f"fu.q1.{key}.g", diff(r[2]))
+    text = line(section(q, "Q1."), "Share of these items")
+    V["fu.q1.chosen"] = f"{float(re.search(r'chosen by the person: ([0-9.]+);', text).group(1)) * 100:.0f}\\%"
+    for c in ("G", "Own", "Swap"):
+        V[f"fu.q1.pred.{c.lower()}"] = f"{float(re.search(rf'{c} ([0-9]+[.][0-9]+)', text).group(1)) * 100:.0f}\\%"
+    q2 = section(q, "Q2.")
+    add_diff(V, "fu.swapG", diff(line(q2, "- Swap - G")))
+    add_diff(V, "fu.typicalG", diff(line(q2, "- Typical - G")))
+
+    meta = json.loads((RES4 / "meta.json").read_text())
+    V["set4.seed"], V["set4.cap"], V["set4.sha.plan"] = str(meta["seed"]), f"\\${meta['cap_usd']:.0f}", meta["exp4_plan_sha256"]
+    for stage in ("pilot", "main"):
+        g = RUN4.search((RES4 / f"run_report_{stage}.md").read_text())
+        if not g:
+            sys.exit(f"paper_assets: cannot read results/exp4/run_report_{stage}.md")
+        planned, _, valid, pct, people, cost, tokin, cached = g.groups()
+        tin, tc = (int(x.replace(",", "")) for x in (tokin, cached))
+        V[f"run4.{stage}.calls"] = intc(planned)
+        T["runs"].append((f"follow-up {stage}", "pred", int(people), int(planned), int(valid), float(pct), tin,
+                          100 * tc / tin, float(cost)))
+    V["run4.total.cost"] = f"\\${sum(r[8] for r in T['runs'][-2:]):.2f}"
 
 
 def intc(x):
@@ -287,11 +405,13 @@ def provenance():
             return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
         except (OSError, subprocess.CalledProcessError):
             return "unknown"
-    dirty = git("status", "--porcelain", "--", "results/exp3")
-    sha = {n: hashlib.sha256((RES / n).read_bytes()).hexdigest()[:16] for n in ("summary.md", "free_summary.md")}
+    dirty = git("status", "--porcelain", "--", "results", "paper_assets.py")
+    files = [d / n for d, names in ((RES, ("summary.md", "free_summary.md", "posthoc_summary.md")),
+                                    (RES4, ("summary.md", "posthoc_summary.md"))) for n in names]
+    sha = ", ".join(f"{p.parent.name}/{p.name} {hashlib.sha256(p.read_bytes()).hexdigest()[:16]}" for p in files)
     return (f"% Analysis repository at commit {git('rev-parse', '--short', 'HEAD')}"
-            f"{' (results/exp3 has uncommitted changes)' if dirty else ''}\n"
-            f"% sha256 (first 16): summary.md {sha['summary.md']}, free_summary.md {sha['free_summary.md']}\n")
+            f"{' (results or paper_assets.py have uncommitted changes)' if dirty else ''}\n"
+            f"% sha256 (first 16): {sha}\n")
 
 
 HEADER = "% Generated by paper_assets.py in the analysis repository. Do not edit: rerun the script.\n"
@@ -359,7 +479,8 @@ def tab_validation(T):
     rows_ = [("f0.retest", "The person's own earlier answers (retest)"),
              ("f0.agent", "Agent, full survey text, default temperature (used here)"),
              ("f0.agenttwin", "Agent, full survey text, Twin-2K-500 default setting"),
-             ("f0.demo", "Agent, demographics only")]
+             ("f0.demo", "Agent, demographics only"),
+             ("f0.median", "Median of the other participants (exploratory)")]
     L = [HEADER + provenance(), "\\begin{tabular}{@{}lcc@{}}", "\\toprule",
          "Answers & Accuracy & Normalized by retest \\\\", "\\midrule"]
     for key, label in rows_:
@@ -369,11 +490,51 @@ def tab_validation(T):
     return "\n".join(L) + "\n"
 
 
+def tab_shuffled(T):
+    names = {"s1": ("S1 (primary)", "Own $-$ Swap"), "s2": ("S2", "Own $-$ G"), "s3": ("S3", "Own $-$ Typical")}
+    L = [HEADER + provenance(), "\\begin{tabular}{@{}llccc@{}}", "\\toprule",
+         " & Quantity & All items & Pre-generated & Annotator-written \\\\", "\\midrule"]
+    for h, (label, q) in names.items():
+        L.append(f"{label} & {q} & {ci_pp(T[h])} & {ci_pp(T[h + '.pre'])} & {ci_pp(T[h + '.written'])} \\\\")
+        L.append(f" & & {{\\footnotesize ${ptxt(T[h]['p'])}$ {mark(T[h])}}} & {{\\footnotesize ${ptxt(T[h + '.pre']['p'])}$}} & "
+                 f"{{\\footnotesize ${ptxt(T[h + '.written']['p'])}$}} \\\\[3pt]")
+    L.append(f"S4 & Gain, original $-$ shuffled & {ci_pp(T['s4'])} & & \\\\")
+    L.append(f" & & {{\\footnotesize ${ptxt(T['s4']['p'])}$ {mark(T['s4'])}}} & & \\\\")
+    L += ["\\bottomrule", "\\end{tabular}"]
+    return "\n".join(L) + "\n"
+
+
+def tab_shuffled_accuracy(T):
+    L = [HEADER + provenance(), "\\begin{tabular}{@{}lcc@{}}", "\\toprule",
+         "Condition & Shuffled order (follow-up) & Original order (main experiment) \\\\", "\\midrule"]
+    for key, label in (("g", "G (no information)"), ("own", "Own-20"), ("swap", "Swap-20"), ("typical", "Typical-20")):
+        a, b = T[f"fu.acc.{key}"]
+        if b:  # the interval printed for the same condition in the main experiment, not a second bootstrap of it
+            b = T["acc.real." + {"g": "G"}.get(key, key + "20")]
+        L.append(f"{label} & {ci_prop(a)} & {ci_prop(b) if b else '--'} \\\\")
+    L += ["\\bottomrule", "\\end{tabular}"]
+    return "\n".join(L) + "\n"
+
+
+def tab_exploratory(T):
+    L = [HEADER + provenance(), "\\begin{tabular}{@{}lcc@{}}", "\\toprule",
+         "Own $-$ Swap with a history of 20 choices & Real people & Virtual people \\\\", "\\midrule"]
+    for group in ([("letter", "Letter rule (no language model)")],
+                  [("same", "Model, donor has the same most frequent letter"), ("different", "Model, donor has a different most frequent letter")],
+                  [("pre", "Model, pre-generated opening message"), ("written", "Model, annotator-written opening message")]):
+        L += [f"{label} & {ci_pp(T[f'ph.{k}.real'])} & {ci_pp(T[f'ph.{k}.virtual'])} \\\\" for k, label in group]
+        L[-1] += "[3pt]"
+    L += ["\\bottomrule", "\\end{tabular}"]
+    return "\n".join(L) + "\n"
+
+
 def tab_runs(T):
-    names = {"sim": "Virtual people choose", "pred": "Prediction"}
+    names = {"sim": "Virtual choices", "pred": "Prediction"}
     L = [HEADER + provenance(), "\\begin{tabular}{@{}llrrrrr@{}}", "\\toprule",
-         "Stage & Phase & People & Calls & Valid & Input tokens (cached) & Cost (cap prices) \\\\", "\\midrule"]
+         "Stage & Phase & People & Calls & Valid & Input tokens (cached) & Cost \\\\", "\\midrule"]
     for stage, phase, people, calls, valid, pct, tokin, cached, cost in T["runs"]:
+        if stage == "follow-up pilot":
+            L.append("\\midrule")
         L.append(f"{stage.capitalize()} & {names[phase]} & {people:,} & {calls:,} & {pct:.1f}\\% & "
                  f"{tokin:,} ({cached:.1f}\\%) & \\${cost:.2f} \\\\".replace(",", "{,}"))
     total = sum(r[3] for r in T["runs"])
@@ -402,7 +563,7 @@ def fig_accuracy(T):
          "\\begin{groupplot}[",
          "  group style={group size=2 by 1, horizontal sep=0.9cm, y descriptions at=edge left},",
          "  width=0.5\\linewidth, height=6.2cm,",
-         "  xmin=2, xmax=23, xtick={5,10,20}, xlabel={Earlier choices shown ($k$)},",
+         "  xmin=2, xmax=23, xtick={5,10,20}, xlabel={History size ($k$)},",
          "  ymin=0.38, ymax=0.62, ytick={0.40,0.45,0.50,0.55,0.60}, ylabel={Accuracy},",
          "  yticklabel style={/pgf/number format/.cd, fixed, fixed zerofill, precision=2},",
          "  axis x line*=bottom, axis y line*=left, axis line style={accref}, tick style={accref}, tick align=outside,",
@@ -434,7 +595,8 @@ def main():
     GEN.mkdir(parents=True, exist_ok=True)
     files = {"numbers.tex": numbers_tex(V), "tab_verdicts.tex": tab_verdicts(T), "tab_accuracy.tex": tab_accuracy(T),
              "tab_gain_by_k.tex": tab_gain_by_k(T), "tab_validation.tex": tab_validation(T),
-             "tab_runs.tex": tab_runs(T), "fig_accuracy.tex": fig_accuracy(T)}
+             "tab_runs.tex": tab_runs(T), "tab_exploratory.tex": tab_exploratory(T), "tab_shuffled.tex": tab_shuffled(T),
+             "tab_shuffled_accuracy.tex": tab_shuffled_accuracy(T), "fig_accuracy.tex": fig_accuracy(T)}
     for name, txt in files.items():
         (GEN / name).write_text(txt)
     print(f"wrote {len(V)} numbers, {len(files) - 2} tables and 1 figure to {GEN.relative_to(ROOT)}/")

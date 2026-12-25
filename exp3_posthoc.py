@@ -6,6 +6,8 @@ P1  letter rule: always predict the letter the person chose most often in their 
 P2  survey validation with a baseline that uses no information about the person
 P3  the personal gain by item type (opening message pre-generated or written by the annotator)
 P4  is a person's tendency to choose reply D stable, and does it carry over between item types?
+P5  are a virtual person's choices related because they were generated in the same call?
+P6  counts quoted in the paper
 Statistics are those of exp3_free.py (bootstrap over people, sign-flip test).
 
     python3 -I exp3_posthoc.py        # writes results/exp3/posthoc_summary.md
@@ -16,7 +18,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from exp3_build import LETTERS, OUT, SEED, by_split, donors_for, pairing  # noqa: E402
+from exp3_build import LETTERS, OUT, SEED, by_split, ca_group, donors_for, pairing, twin_groups  # noqa: E402
 from exp3_free import SIM, SPECS, boot_mean, cluster_stat, fmt, main_people, pearson, read_formatted, virtual_choices  # noqa: E402
 
 SIDES = ("real", "virtual")
@@ -123,10 +125,12 @@ def p2(paired):
     L = ["## P2. Survey validation with a baseline that uses no information about the person", "",
          "Same accuracy as F0 (1 - |answer - truth| / range, truth = wave 4). The last row uses the same questions answered "
          "by other people, which the agents did not see; it shows how much of the score needs no knowledge of the person.", "",
-         "| Answers | All participants: accuracy | normalized | Paired with an annotator: accuracy | normalized |", "|---|---|---|---|---|"]
+         "| Answers | All participants: accuracy [95% CI] | normalized [95% CI] | Paired with an annotator: accuracy [95% CI] | normalized [95% CI] |",
+         "|---|---|---|---|---|"]
     groups = (sorted(late), sorted(paired))
     for m, v in acc.items():
-        cells = [f"{sum(v[p] for p in g) / len(g):.3f} | {sum(v[p] / retest[p] for p in g) / len(g):.3f}" for g in groups]
+        cells = ["{:.3f} [{:.3f}, {:.3f}]".format(*boot_mean({p: [x(p)] for p in g}, tag=f"posthoc-p2-{m}-{len(g)}-{i}"))
+                 for g in groups for i, x in enumerate((v.__getitem__, lambda p: v[p] / retest[p]))]
         L.append(f"| {m} | " + " | ".join(cells) + " |")
     a, b = acc["Agent, full survey text (default temperature)"], acc["Median of the other participants' earlier answers"]
     for name, g in zip(("all", "paired"), groups):
@@ -174,8 +178,50 @@ def p4(by, people, sample, choice):
           f"| real, all conversations: two halves of the items the person wrote | {corr([share(O[a][::2]) for a in k], [share(O[a][1::2]) for a in k], 'p4-oo')} |",
           f"| real, all conversations: pre-generated vs written by the person | {corr([share(P[a]) for a in k], [share(O[a]) for a in k], 'p4-po')} |",
           "", "A habit for the position D would carry over between the two item types. The person-written items are few per "
-              "person, so their own reliability is low and the last correlation is limited by it."]
+              "person, so their own reliability is low and the last correlation is limited by it.", ""]
+    for pre, name in ((True, "pre-generated"), (False, "person-written")):
+        w = [[len(x.split()) for x in r["replies"]] for a in sample for part in by_split(a, by) for r in part
+             if bool(r["pregenerated"]) == pre]
+        L.append(f"- Reply D is the shortest of the four on {sum(x[3] < min(x[:3]) for x in w) / len(w):.1%} of the {len(w)} "
+                 f"{name} items used.")
     return L + [""]
+
+
+def p5(by, sample, choice):
+    """Letter agreement between a test item and the history items of the same person, by whether the virtual person
+    answered them in the same call. Real people did not answer in these calls and serve as a reference."""
+    call = {}
+    for r in map(json.loads, (OUT / "sim_judgments_main.jsonl").open()):
+        call.update({(r["aid"], c): r["id"] for c in r["cids"]})
+    L = ["## P5. Choices of virtual people generated in the same call", "",
+         "| People | Same letter, history items of the same call | Same letter, history items of other calls | Difference |", "|---|---|---|---|"]
+    n = 0
+    for s in SIDES:
+        same, other, d = defaultdict(list), defaultdict(list), defaultdict(list)
+        for a in sample:
+            test, hist = by_split(a, by)
+            for t in test:
+                x = {True: [], False: []}
+                for h in hist:
+                    x[call[(a, t["cid"])] == call[(a, h["cid"])]].append(choice[s][a][t["cid"]] == choice[s][a][h["cid"]])
+                n += bool(x[True]) and s == "real"
+                if x[True] and x[False]:
+                    u, v = (sum(x[k]) / len(x[k]) for k in (True, False))
+                    same[a].append(u), other[a].append(v), d[a].append(u - v)
+        cells = [f"{boot_mean(q, tag=f'p5-{s}-{i}')[0]:.3f}" for i, q in enumerate((same, other))]
+        L.append(f"| {s} | {cells[0]} | {cells[1]} | {fmt(cluster_stat(d, tag=f'p5-{s}'))} |")
+    return L + ["", f"Test items whose virtual choice was generated in the same call as at least one history item: {n} of {5 * len(sample)}.", ""]
+
+
+def p6(by, people, sample, choice, pair):
+    group = {pid: (sex, age) for pid, sex, age in twin_groups()}
+    text = lambda r: (r["prompt"], *r["replies"])  # noqa: E731
+    agree = boot_mean(items(sample, by, lambda a, t: int(choice["real"][a][t["cid"]] == choice["virtual"][a][t["cid"]])), tag="p6-agree")
+    return ["## P6. Counts quoted in the paper", "",
+            f"- Pairs matched on both sex and age group: {sum(ca_group(by[a][0]['demo']) == group[pair[a]] for a in sample)} of {len(sample)}.",
+            "- Virtual person and paired real person chose the same reply, test items only: {:.3f} [{:.3f}, {:.3f}].".format(*agree),
+            f"- Eligible people with an exactly repeated item (same message and replies) among their valid conversations: "
+            f"{sum(len({text(r) for r in by[a]}) < len(by[a]) for a in people)} of {len(people)}."]
 
 
 def main():
@@ -186,6 +232,7 @@ def main():
     L = ["# Experiment 3: exploratory analyses after the results were known", "",
          "Not pre-registered. Written in December 2026 after an external review; see the header of exp3_posthoc.py.", ""]
     L += a[:cut] + p2({pair[u] for u in sample}) + a[cut:] + p4(by, people, sample, choice)
+    L += p5(by, sample, choice) + p6(by, people, sample, choice, pair)
     txt = "\n".join(L).rstrip() + "\n"
     (OUT / "posthoc_summary.md").write_text(txt)
     print(txt)

@@ -20,12 +20,12 @@ The model's Own-20 - Swap-20, split by whether the person and the donor have the
 
 Same accuracy as F0 (1 - |answer - truth| / range, truth = wave 4). The last row uses the same questions answered by other people, which the agents did not see; it shows how much of the score needs no knowledge of the person.
 
-| Answers | All participants: accuracy | normalized | Paired with an annotator: accuracy | normalized |
+| Answers | All participants: accuracy [95% CI] | normalized [95% CI] | Paired with an annotator: accuracy [95% CI] | normalized [95% CI] |
 |---|---|---|---|---|
-| The person's own earlier answers (retest) | 0.836 | 1.000 | 0.837 | 1.000 |
-| Agent, full survey text (default temperature) | 0.719 | 0.862 | 0.714 | 0.856 |
-| Agent, demographics only | 0.674 | 0.810 | 0.675 | 0.811 |
-| Median of the other participants' earlier answers | 0.696 | 0.834 | 0.700 | 0.838 |
+| The person's own earlier answers (retest) | 0.836 [0.834, 0.839] | 1.000 [1.000, 1.000] | 0.837 [0.829, 0.844] | 1.000 [1.000, 1.000] |
+| Agent, full survey text (default temperature) | 0.719 [0.716, 0.722] | 0.862 [0.859, 0.865] | 0.714 [0.707, 0.721] | 0.856 [0.848, 0.863] |
+| Agent, demographics only | 0.674 [0.671, 0.677] | 0.810 [0.806, 0.815] | 0.675 [0.667, 0.682] | 0.811 [0.801, 0.822] |
+| Median of the other participants' earlier answers | 0.696 [0.693, 0.700] | 0.834 [0.830, 0.838] | 0.700 [0.691, 0.709] | 0.838 [0.828, 0.848] |
 
 - Agent (full survey text) - median of others, all: +0.022 [+0.020, +0.025], p = 0.0001 (2058 people)
 - Agent (full survey text) - median of others, paired: +0.014 [+0.007, +0.021], p = 0.0001 (308 people)
@@ -51,3 +51,21 @@ In first turns the fourth reply is a separately generated default reply (Zhang e
 | real, all conversations: pre-generated vs written by the person | +0.088 [-0.013, +0.191], p = 0.1149 (n = 309) |
 
 A habit for the position D would carry over between the two item types. The person-written items are few per person, so their own reliability is low and the last correlation is limited by it.
+
+- Reply D is the shortest of the four on 69.8% of the 5594 pre-generated items used.
+- Reply D is the shortest of the four on 4.6% of the 2106 person-written items used.
+
+## P5. Choices of virtual people generated in the same call
+
+| People | Same letter, history items of the same call | Same letter, history items of other calls | Difference |
+|---|---|---|---|
+| real | 0.315 | 0.312 | +0.003 [-0.010, +0.016], p = 0.6323 (1540 items / 308 people) |
+| virtual | 0.355 | 0.330 | +0.026 [+0.012, +0.039], p = 0.0003 (1540 items / 308 people) |
+
+Test items whose virtual choice was generated in the same call as at least one history item: 1540 of 1540.
+
+## P6. Counts quoted in the paper
+
+- Pairs matched on both sex and age group: 302 of 308.
+- Virtual person and paired real person chose the same reply, test items only: 0.422 [0.397, 0.447].
+- Eligible people with an exactly repeated item (same message and replies) among their valid conversations: 2 of 323.
