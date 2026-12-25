@@ -1,0 +1,20 @@
+{
+  "exp4_plan_sha256": "f4dcce7a56c0c24fd12264242b7603f249e7c8048ebc862ff3631a6dc8a5d028",
+  "seed": 20261226,
+  "pred_model": "gpt-6.1-terra",
+  "cap_usd": 50.0,
+  "stages": {
+    "pilot": {
+      "built": "2026-12-25T16:15:50+00:00",
+      "people": 15,
+      "calls": 375,
+      "items_sha256": "ea926c00a050e6a513377f9372cdb20e629204ad4e04cc5f50d71dc602bb3d52"
+    },
+    "main": {
+      "built": "2026-12-25T16:17:17+00:00",
+      "people": 308,
+      "calls": 7700,
+      "items_sha256": "51bedc83aaacdf58f972272097e781038e1ebd3fd0d07d0ef7aa039f96fad7c3"
+    }
+  }
+}

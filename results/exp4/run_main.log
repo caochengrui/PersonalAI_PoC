@@ -1,0 +1,50 @@
+pilot: valid 100.0% (needs 98%), projected total $43.48 (must be below $48.00): go
+main: 0 done, 7700 to run; estimated spend so far $2.019
+250 calls this run, spend $3.33
+500 calls this run, spend $4.64
+750 calls this run, spend $5.95
+1000 calls this run, spend $7.27
+1250 calls this run, spend $8.58
+1500 calls this run, spend $9.93
+1750 calls this run, spend $11.24
+2000 calls this run, spend $12.52
+2250 calls this run, spend $13.84
+2500 calls this run, spend $15.15
+2750 calls this run, spend $16.50
+3000 calls this run, spend $17.79
+3250 calls this run, spend $19.13
+3500 calls this run, spend $20.44
+3750 calls this run, spend $21.73
+4000 calls this run, spend $23.05
+4250 calls this run, spend $24.35
+4500 calls this run, spend $25.71
+4750 calls this run, spend $27.00
+5000 calls this run, spend $28.35
+5250 calls this run, spend $29.66
+5500 calls this run, spend $31.02
+5750 calls this run, spend $32.32
+6000 calls this run, spend $33.63
+6250 calls this run, spend $34.98
+6500 calls this run, spend $36.30
+6750 calls this run, spend $37.63
+7000 calls this run, spend $38.91
+7250 calls this run, spend $40.37
+7500 calls this run, spend $41.88
+finished: 7700 recorded this run
+# Exp 4 run report: main
+
+- calls planned 7700, recorded 7700, valid 7700 (100.0%)
+- people 308; estimated cost of this stage $41.120 (cap prices); Experiment 4 so far $43.139 (cap $50.00)
+- input tokens 32,526,394, of which reported cached 7,457; output tokens 92,400
+- models returned: {'gpt-6.1-terra': 7700}
+
+Share of each letter predicted (letters as shown to the model):
+
+| condition | valid calls | A | B | C | D |
+|---|---|---|---|---|---|
+| G | 1540 | 0.239 | 0.254 | 0.227 | 0.280 |
+| G0 | 1540 | 0.335 | 0.066 | 0.056 | 0.544 |
+| Own | 1540 | 0.244 | 0.242 | 0.247 | 0.267 |
+| Swap | 1540 | 0.250 | 0.249 | 0.236 | 0.265 |
+| Typical | 1540 | 0.242 | 0.244 | 0.262 | 0.253 |
+
