@@ -88,7 +88,14 @@ def m(s):
 
 
 def pp(x):
+    """Percentage points with a sign, for the tables."""
     return f"{x * 100:+.1f}"
+
+
+def num(x, digits=1):
+    """The same without a plus sign, for the text."""
+    t = f"{x:.{digits}f}"
+    return t[1:] if float(t) == 0 and t[0] == "-" else t
 
 
 def ptxt(p):
@@ -103,14 +110,15 @@ def holds(d):
 
 def add_diff(V, key, d, comparison=False):
     """comparison=True for virtual - real: two-sided, reported as whether the CI excludes 0."""
-    V[f"{key}.est"] = m(f"{d['est']:+.3f}")
-    V[f"{key}.ci"] = m(f"[{d['lo']:+.3f}, {d['hi']:+.3f}]")
-    V[f"{key}.pp"] = m(pp(d["est"]))
+    est, lo, hi = (num(d[x] * 100) for x in ("est", "lo", "hi"))
+    V[f"{key}.est"] = m(num(d["est"], 3))
+    V[f"{key}.ci"] = m(f"[{num(d['lo'], 3)}, {num(d['hi'], 3)}]")
+    V[f"{key}.pp"] = m(est)
     V[f"{key}.ppabs"] = m(f"{abs(d['est']) * 100:.1f}")  # for prose that states the direction in words
-    V[f"{key}.ppci"] = m(f"[{pp(d['lo'])}, {pp(d['hi'])}]")
+    V[f"{key}.ppci"] = m(f"[{lo}, {hi}]")
     if d["p"] is not None:
         V[f"{key}.p"] = m(ptxt(d["p"]))
-        V[f"{key}.ppfull"] = m(f"{pp(d['est'])}\\ [{pp(d['lo'])}, {pp(d['hi'])}],\\ {ptxt(d['p'])}")
+        V[f"{key}.ppfull"] = f"{m(est)} points {m(f'[{lo}, {hi}]')}, {m(ptxt(d['p']))}"
         if comparison:
             V[f"{key}.differ"] = "yes" if d["lo"] > 0 or d["hi"] < 0 else "no"
         else:
@@ -121,6 +129,7 @@ def add_prop(V, key, d):
     V[f"{key}.est"] = m(f"{d['est']:.3f}")
     V[f"{key}.ci"] = m(f"[{d['lo']:.3f}, {d['hi']:.3f}]")
     V[f"{key}.pct"] = f"{d['est'] * 100:.1f}\\%"
+    V[f"{key}.pctci"] = m(f"[{d['lo'] * 100:.1f}, {d['hi'] * 100:.1f}]")
 
 
 def collect():
@@ -183,7 +192,7 @@ def collect():
         for side, cell in (("real", r[1]), ("virtual", r[2]), ("diff", r[3])):
             add_diff(V, f"sens.{h}.{side}", diff(cell), comparison=side == "diff")
             T[f"sens.{h}.{side}"] = diff(cell)
-        V["sens.items"] = f'{int(re.search(r"[(](\d+) items", r[1]).group(1)):,}'.replace(",", "{,}")
+        V["sens.items"] = intc(re.search(r"[(](\d+) items", r[1]).group(1))
 
     # F0-F3 (analyses without model calls)
     f = sections(RES / "free_summary.md")
@@ -203,7 +212,7 @@ def collect():
     f1 = section(f, "F1.")
     for side in ("real", "virtual"):
         r = row(rows(f1), side)
-        V[f"f1.{side}.longest"] = m(r[2])
+        V[f"f1.{side}.longest"] = f"{float(r[2]) * 100:.1f}\\%"
         V[f"f1.{side}.r"], V[f"f1.{side}.sb"] = m(r[3]), m(r[4])
         V[f"f1.{side}.p"] = m(ptxt(float(r[5])))
     add_diff(V, "f1.diff", diff(line(f1, "Virtual r - real r")))
@@ -219,9 +228,9 @@ def collect():
     for side in ("real", "virtual"):
         r = row(rows(f3), side)
         for letter, cell in zip("ABCD", r[1:5]):
-            V[f"f3.{side}.{letter}"] = f"{float(cell) * 100:.0f}\\%"
-        V[f"f3.{side}.longest"] = f"{float(r[5]) * 100:.0f}\\%"
-        V[f"f3.{side}.sd"] = m(r[6])
+            V[f"f3.{side}.{letter}"] = m(f"{float(cell) * 100:.1f}")
+        V[f"f3.{side}.longest"] = m(f"{float(r[5]) * 100:.1f}")
+        V[f"f3.{side}.sd"] = m(f"{float(r[6]) * 100:.1f}")
     add_prop(V, "f3.agree", prop(line(f3, "Item-level agreement")))
     add_prop(V, "f3.gagree", prop(line(f3, "For comparison")))
     mc = re.search(r"Columns used: (\d+) of (\d+)", "\n".join(section(f, "F0.")))
@@ -233,6 +242,7 @@ def collect():
     runs(V, T)
     posthoc(V, T)
     followup(V, T)
+    V["repo.commit"] = git("rev-parse", "--short=7", "HEAD")
     return V, T
 
 
@@ -254,6 +264,8 @@ def posthoc(V, T):
             T[f"ph.{key}.{side}"] = diff(cell)
             add_diff(V, f"ph.{key}.{side}", diff(cell), comparison=side == "diff")
             V[f"ph.{key}.items"] = intc(re.search(r"[(](\d+) items", cell).group(1))
+    for side, name in (("real", "real"), ("virtual", "virtual"), ("diff", "virtual - real")):
+        add_diff(V, f"ph.gap.{side}", diff(line(section(s, "P3."), f"- {name}: ")))
     # pre-generated items are the pre-specified sensitivity analysis: use its interval, not a second bootstrap of it
     for side in ("real", "virtual", "diff"):
         T[f"ph.pre.{side}"] = T[f"sens.h2.{side}"]
@@ -263,6 +275,8 @@ def posthoc(V, T):
     T["f0.median"] = (prop(r[1]), prop(r[2]))
     add_prop(V, "ph.median", T["f0.median"][0])
     add_prop(V, "ph.median.norm", T["f0.median"][1])
+    add_prop(V, "ph.agentpaired.norm", prop(row(rows(p2), "Agent, full survey text")[4]))
+    V["ph.w4.low"], V["ph.w4.high"] = re.search(r"has (\d+) [^)]*[)] or (\d+) ", line(p2, "- Of the")).groups()
     add_diff(V, "ph.agentmedian", diff(line(p2, "- Agent (full survey text) - median of others, all")))
     p4 = section(s, "P4.")
     for key, name in (("d.used.real", "real: two halves"), ("d.used.virtual", "virtual: two halves"),
@@ -272,7 +286,8 @@ def posthoc(V, T):
         add_diff(V, f"ph.{key}", diff(row(rows(p4), name)[1]))
     for key, name in (("pre", "pre-generated"), ("written", "person-written")):
         x = next(re.search(rf"on ([\d.]+)% of the [\d,]+ {name} items", l) for l in p4 if name + " items used" in l)
-        V[f"ph.dshort.{key}"] = f"{float(x.group(1)):.0f}\\%"
+        V[f"ph.dshort.{key}"] = f"{float(x.group(1)):.1f}\\%"
+    V["ph.d.across.n"] = re.search(r"[(]n = (\d+)[)]", row(rows(p4), "real, all conversations: pre-generated vs written")[1]).group(1)
     p5 = rows(section(s, "P5."))
     for side in sides:
         r = row(p5, side)
@@ -283,6 +298,12 @@ def posthoc(V, T):
     a, b = re.search(r": (\d+) of (\d+)", line(p6, "- Pairs matched")).groups()
     V["n.matched"], V["n.fallback"] = a, str(int(b) - int(a))
     V["n.repeated"] = re.search(r": (\d+) of", line(p6, "- Eligible people with an exactly")).group(1)
+    for k, real, virtual in rows(section(s, "P7.")):
+        add_diff(V, f"ph.swapG.k{k}.real", diff(real))
+        add_diff(V, f"ph.swapG.k{k}.virtual", diff(virtual))
+    for r in rows(section(s, "P8.")):
+        for letter, cell in zip("ABCD", r[1:]):
+            V[f"f3.{r[0]}.{letter}.sd"] = m(f"{float(cell) * 100:.1f}")
 
 
 RUN4 = re.compile(r"calls planned (\d+), recorded (\d+), valid (\d+) \(([\d.]+)%\)\n- people (\d+); estimated cost of this stage "
@@ -322,9 +343,15 @@ def followup(V, T):
         add_diff(V, f"fu.q1.{key}.swap", diff(r[1]))
         add_diff(V, f"fu.q1.{key}.g", diff(r[2]))
     text = line(section(q, "Q1."), "Share of these items")
-    V["fu.q1.chosen"] = f"{float(re.search(r'chosen by the person: ([0-9.]+);', text).group(1)) * 100:.0f}\\%"
+    V["fu.q1.chosen"] = f"{float(re.search(r'chosen by the person: ([0-9.]+);', text).group(1)) * 100:.1f}\\%"
     for c in ("G", "Own", "Swap"):
-        V[f"fu.q1.pred.{c.lower()}"] = f"{float(re.search(rf'{c} ([0-9]+[.][0-9]+)', text).group(1)) * 100:.0f}\\%"
+        V[f"fu.q1.pred.{c.lower()}"] = f"{float(re.search(rf'{c} ([0-9]+[.][0-9]+)', text).group(1)) * 100:.1f}\\%"
+    add_diff(V, "fu.q1.binary.swapG", diff(line(section(q, "Q1."), "Right about default or not, Swap - G")))
+    q3 = section(q, "Q3.")
+    add_diff(V, "fu.gap", diff(line(q3, "- Pre-generated minus")))
+    nodup = line(q3, "- Without test items")
+    add_diff(V, "fu.nodup", diff(nodup))
+    V["fu.dup.items"] = str(int(V["n.items"].replace("{,}", "")) - int(re.search(r"[(](\d+) items", nodup).group(1)))
     q2 = section(q, "Q2.")
     add_diff(V, "fu.swapG", diff(line(q2, "- Swap - G")))
     add_diff(V, "fu.typicalG", diff(line(q2, "- Typical - G")))
@@ -399,12 +426,14 @@ def runs(V, T):
 
 # ---------- writing ----------
 
+def git(*a):
+    try:
+        return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+
+
 def provenance():
-    def git(*a):
-        try:
-            return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
-        except (OSError, subprocess.CalledProcessError):
-            return "unknown"
     dirty = git("status", "--porcelain", "--", "results", "paper_assets.py")
     files = [d / n for d, names in ((RES, ("summary.md", "free_summary.md", "posthoc_summary.md")),
                                     (RES4, ("summary.md", "posthoc_summary.md"))) for n in names]
@@ -433,7 +462,8 @@ def ci_pp(d):
 
 
 def ci_prop(d):
-    return f"{d['est']:.3f} [{d['lo']:.3f}, {d['hi']:.3f}]"
+    """A proportion in percent."""
+    return f"{d['est'] * 100:.1f} [{d['lo'] * 100:.1f}, {d['hi'] * 100:.1f}]"
 
 
 def mark(d):
@@ -485,7 +515,7 @@ def tab_validation(T):
          "Answers & Accuracy & Normalized by retest \\\\", "\\midrule"]
     for key, label in rows_:
         a, n = T[key]
-        L.append(f"{label} & {ci_prop(a)} & {ci_prop(n) if n else '1'} \\\\")
+        L.append(f"{label} & {ci_prop(a)} & {ci_prop(n) if n else '100'} \\\\")
     L += ["\\bottomrule", "\\end{tabular}"]
     return "\n".join(L) + "\n"
 
@@ -498,7 +528,7 @@ def tab_shuffled(T):
         L.append(f"{label} & {q} & {ci_pp(T[h])} & {ci_pp(T[h + '.pre'])} & {ci_pp(T[h + '.written'])} \\\\")
         L.append(f" & & {{\\footnotesize ${ptxt(T[h]['p'])}$ {mark(T[h])}}} & {{\\footnotesize ${ptxt(T[h + '.pre']['p'])}$}} & "
                  f"{{\\footnotesize ${ptxt(T[h + '.written']['p'])}$}} \\\\[3pt]")
-    L.append(f"S4 & Gain, original $-$ shuffled & {ci_pp(T['s4'])} & & \\\\")
+    L.append(f"S4 & Gain, original $-$ shuffled & {ci_pp(T['s4'])} & -- & -- \\\\")
     L.append(f" & & {{\\footnotesize ${ptxt(T['s4']['p'])}$ {mark(T['s4'])}}} & & \\\\")
     L += ["\\bottomrule", "\\end{tabular}"]
     return "\n".join(L) + "\n"
@@ -524,6 +554,7 @@ def tab_exploratory(T):
                   [("pre", "Model, pre-generated opening message"), ("written", "Model, annotator-written opening message")]):
         L += [f"{label} & {ci_pp(T[f'ph.{k}.real'])} & {ci_pp(T[f'ph.{k}.virtual'])} \\\\" for k, label in group]
         L[-1] += "[3pt]"
+    L[-1] = L[-1].removesuffix("[3pt]")
     L += ["\\bottomrule", "\\end{tabular}"]
     return "\n".join(L) + "\n"
 
@@ -551,7 +582,8 @@ def fig_accuracy(T):
         pts = []
         for k in (5, 10, 20):
             d = T[f"acc.{side}.{cond.lower()}{k}"]
-            pts.append(f"({k + shift:.2f},{d['est']:.3f}) += (0,{d['hi'] - d['est']:.3f}) -= (0,{d['est'] - d['lo']:.3f})")
+            est, lo, hi = (100 * d[x] for x in ("est", "lo", "hi"))
+            pts.append(f"({k + shift:.2f},{est:.1f}) += (0,{hi - est:.1f}) -= (0,{est - lo:.1f})")
         return " ".join(pts)
 
     L = [HEADER + provenance(),
@@ -564,8 +596,7 @@ def fig_accuracy(T):
          "  group style={group size=2 by 1, horizontal sep=0.9cm, y descriptions at=edge left},",
          "  width=0.5\\linewidth, height=6.2cm,",
          "  xmin=2, xmax=23, xtick={5,10,20}, xlabel={History size ($k$)},",
-         "  ymin=0.38, ymax=0.62, ytick={0.40,0.45,0.50,0.55,0.60}, ylabel={Accuracy},",
-         "  yticklabel style={/pgf/number format/.cd, fixed, fixed zerofill, precision=2},",
+         "  ymin=38, ymax=62, ytick={40,45,50,55,60}, ylabel={Accuracy (\\%)},",
          "  axis x line*=bottom, axis y line*=left, axis line style={accref}, tick style={accref}, tick align=outside,",
          "  ymajorgrids, grid style={black!10, line width=0.4pt},",
          "  title style={font=\\small}, label style={font=\\small}, tick label style={font=\\footnotesize},",
@@ -578,8 +609,8 @@ def fig_accuracy(T):
             opts += (", legend style={at={(0.03,0.97)}, anchor=north west, draw=none, fill=white, fill opacity=0.9,"
                      " text opacity=1, font=\\footnotesize, cells={anchor=west}, row sep=1pt}")
         L += [f"\\nextgroupplot[{opts}]",
-              f"\\fill[accref, opacity=0.10] (axis cs:2,{g['lo']:.3f}) rectangle (axis cs:23,{g['hi']:.3f});",
-              f"\\addplot[accref, dashed, line width=0.9pt, dash pattern=on 4pt off 3pt, domain=2:23, samples=2] {{{g['est']:.3f}}};",
+              f"\\fill[accref, opacity=0.10] (axis cs:2,{100 * g['lo']:.1f}) rectangle (axis cs:23,{100 * g['hi']:.1f});",
+              f"\\addplot[accref, dashed, line width=0.9pt, dash pattern=on 4pt off 3pt, domain=2:23, samples=2] {{{100 * g['est']:.1f}}};",
               f"\\addplot[accown, line width=1.1pt, mark=*, mark size=2.2pt, mark options={{solid, fill=accown, draw=white, line width=0.4pt}},",
               f"  error bars/.cd, y dir=both, y explicit] coordinates {{{coords(side, 'Own', -dodge)}}};",
               f"\\addplot[accswap, line width=1.1pt, mark=square*, mark size=2.0pt, mark options={{solid, fill=accswap, draw=white, line width=0.4pt}},",

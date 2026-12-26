@@ -8,17 +8,19 @@ P3  the personal gain by item type (opening message pre-generated or written by 
 P4  is a person's tendency to choose reply D stable, and does it carry over between item types?
 P5  are a virtual person's choices related because they were generated in the same call?
 P6  counts quoted in the paper
+P7  does another person's history help or mislead the model, compared with no information?
+P8  spread across people of the share of each letter (named in the plan, F3, but not printed by exp3_free.py)
 Statistics are those of exp3_free.py (bootstrap over people, sign-flip test).
 
     python3 -I exp3_posthoc.py        # writes results/exp3/posthoc_summary.md
 """
-import json, random, sys
+import json, math, random, sys
 from bisect import bisect_left
 from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from exp3_build import LETTERS, OUT, SEED, by_split, ca_group, donors_for, pairing, twin_groups  # noqa: E402
+from exp3_build import KS, LETTERS, OUT, SEED, by_split, ca_group, donors_for, pairing, twin_groups  # noqa: E402
 from exp3_free import SIM, SPECS, boot_mean, cluster_stat, fmt, main_people, pearson, read_formatted, virtual_choices  # noqa: E402
 
 SIDES = ("real", "virtual")
@@ -33,6 +35,10 @@ def load():
         if r["side"] in SIDES and r["k"] == 20:
             ok[(r["side"], r["cond"], r["aid"], r["cid"])] = int(r["choice"] == choice[r["side"]][r["aid"]][r["cid"]])
     return by, people, sample, choice, ok
+
+
+def mean(v):
+    return sum(v) / len(v)
 
 
 def items(sample, by, value, keep=lambda a, t: True):
@@ -84,7 +90,30 @@ def p1_p3(by, sample, choice, ok):
     c = [fmt(stat(lambda a, t: model("virtual")(a, t) - model("real")(a, t), f"p3-diff-{pre}",
                   lambda a, t: bool(t["pregenerated"]) == pre)) for pre in (True, False)]
     L.append(f"| virtual - real | {c[0]} | {c[1]} |")
+    tests = [(a, t) for a in sample for t in by_split(a, by)[0]]
+    L += ["", "Pre-generated minus written (does the gain differ between the item types?):", ""]
+    for name, f in (("real", model("real")), ("virtual", model("virtual")),
+                    ("virtual - real", lambda a, t: model("virtual")(a, t) - model("real")(a, t))):
+        L.append(f"- {name}: {type_gap([(a, bool(t['pregenerated']), f(a, t)) for a, t in tests], name)}")
     return L + [""]
+
+
+def type_gap(rows, tag):
+    """rows: (person, pre-generated?, value). Mean over pre-generated items minus mean over written ones, with a 95%
+    bootstrap CI over people; every resample keeps a person's items of both types."""
+    per = defaultdict(lambda: [0, 0, 0, 0])
+    for a, pre, v in rows:
+        k = 0 if pre else 2
+        per[a][k] += v
+        per[a][k + 1] += 1
+    people = [per[a] for a in sorted(per)]
+
+    def gap(x):
+        s = [sum(c) for c in zip(*x)]
+        return s[0] / s[1] - s[2] / s[3]
+    rng = random.Random(f"{SEED}-gap-{tag}")
+    b = sorted(gap(rng.choices(people, k=len(people))) for _ in range(5000))
+    return f"{gap(people):+.3f} [{b[124]:+.3f}, {b[4874]:+.3f}]"
 
 
 def p2(paired):
@@ -137,6 +166,9 @@ def p2(paired):
         r = cluster_stat({p: [a[p] - b[p]] for p in g}, tag=f"posthoc-p2-{name}")
         L.append(f"{chr(10) if name == 'all' else ''}- Agent (full survey text) - median of others, {name}: {r['est']:+.3f} "
                  f"[{r['lo']:+.3f}, {r['hi']:+.3f}], p = {r['p']:.4f} ({r['people']} people)")
+    n = Counter(sum(c in t for c in cols) for t in late.values())
+    L.append(f"- Of the {len(cols)} wave-4 answer columns, each participant has "
+             + " or ".join(f"{k} ({n[k]} people)" for k in sorted(n)) + ".")
     return L + [""]
 
 
@@ -224,15 +256,45 @@ def p6(by, people, sample, choice, pair):
             f"{sum(len({text(r) for r in by[a]}) < len(by[a]) for a in people)} of {len(people)}."]
 
 
+def p7(by, sample, choice):
+    pred = {(r["side"], r["cond"], r["k"], r["aid"], r["cid"]): r["choice"]
+            for r in map(json.loads, (OUT / "pred_judgments_main.jsonl").open()) if r["cond"] in ("G", "Swap")}
+    L = ["", "## P7. Another person's history compared with no information (Swap-k - G)", "",
+         "| k | Real people | Virtual people |", "|---|---|---|"]
+    for k in KS:
+        cells = []
+        for s in SIDES:
+            def value(a, t):
+                y = choice[s][a][t["cid"]]
+                return int(pred[(s, "Swap", k, a, t["cid"])] == y) - int(pred[("both", "G", 0, a, t["cid"])] == y)
+            cells.append(fmt(cluster_stat(items(sample, by, value), tag=f"p7-{s}-{k}")))
+        L.append(f"| {k} | {cells[0]} | {cells[1]} |")
+    return L + [""]
+
+
+def p8(by, sample, choice):
+    L = ["## P8. Spread across people of the share of each letter", "",
+         "Standard deviation across people of each person's share over the 25 items. Named in exp3_plan.md (Section 7, F3) "
+         "but not printed by exp3_free.py.", "", "| People | A | B | C | D |", "|---|---|---|---|---|"]
+    for s in SIDES:
+        sds = []
+        for x in LETTERS:
+            v = [mean([choice[s][a][r["cid"]] == x for part in by_split(a, by) for r in part]) for a in sample]
+            mu = mean(v)
+            sds.append(math.sqrt(sum((y - mu) ** 2 for y in v) / (len(v) - 1)))
+        L.append(f"| {s} | " + " | ".join(f"{x:.3f}" for x in sds) + " |")
+    return L
+
+
 def main():
     by, people, sample, choice, ok = load()
     pair = pairing(people, by)
     a = p1_p3(by, sample, choice, ok)
     cut = a.index("## P3. Own-20 - Swap-20 by item type")
     L = ["# Experiment 3: exploratory analyses after the results were known", "",
-         "Not pre-registered. Written in December 2026 after an external review; see the header of exp3_posthoc.py.", ""]
+         "Not part of exp3_plan.md. Written in December 2026 after an external review; see the header of exp3_posthoc.py.", ""]
     L += a[:cut] + p2({pair[u] for u in sample}) + a[cut:] + p4(by, people, sample, choice)
-    L += p5(by, sample, choice) + p6(by, people, sample, choice, pair)
+    L += p5(by, sample, choice) + p6(by, people, sample, choice, pair) + p7(by, sample, choice) + p8(by, sample, choice)
     txt = "\n".join(L).rstrip() + "\n"
     (OUT / "posthoc_summary.md").write_text(txt)
     print(txt)

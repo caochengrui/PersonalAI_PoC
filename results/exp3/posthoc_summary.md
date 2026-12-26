@@ -1,6 +1,6 @@
 # Experiment 3: exploratory analyses after the results were known
 
-Not pre-registered. Written in December 2026 after an external review; see the header of exp3_posthoc.py.
+Not part of exp3_plan.md. Written in December 2026 after an external review; see the header of exp3_posthoc.py.
 
 ## P1. Letter rule: predict the letter chosen most often in the 20 history items
 
@@ -29,6 +29,7 @@ Same accuracy as F0 (1 - |answer - truth| / range, truth = wave 4). The last row
 
 - Agent (full survey text) - median of others, all: +0.022 [+0.020, +0.025], p = 0.0001 (2058 people)
 - Agent (full survey text) - median of others, paired: +0.014 [+0.007, +0.021], p = 0.0001 (308 people)
+- Of the 126 wave-4 answer columns, each participant has 94 (1026 people) or 98 (1032 people).
 
 ## P3. Own-20 - Swap-20 by item type
 
@@ -37,6 +38,12 @@ Same accuracy as F0 (1 - |answer - truth| / range, truth = wave 4). The last row
 | real | +0.079 [+0.047, +0.112], p = 0.0001 (1106 items / 305 people) | +0.037 [+0.002, +0.074], p = 0.0652 (434 items / 244 people) |
 | virtual | -0.007 [-0.036, +0.022], p = 0.6723 (1106 items / 305 people) | +0.060 [+0.026, +0.095], p = 0.0020 (434 items / 244 people) |
 | virtual - real | -0.086 [-0.132, -0.040], p = 0.0001 (1106 items / 305 people) | +0.023 [-0.024, +0.070], p = 0.3917 (434 items / 244 people) |
+
+Pre-generated minus written (does the gain differ between the item types?):
+
+- real: +0.042 [-0.010, +0.091]
+- virtual: -0.067 [-0.111, -0.026]
+- virtual - real: -0.109 [-0.174, -0.045]
 
 ## P4. Tendency to choose reply D
 
@@ -69,3 +76,20 @@ Test items whose virtual choice was generated in the same call as at least one h
 - Pairs matched on both sex and age group: 302 of 308.
 - Virtual person and paired real person chose the same reply, test items only: 0.422 [0.397, 0.447].
 - Eligible people with an exactly repeated item (same message and replies) among their valid conversations: 2 of 323.
+
+## P7. Another person's history compared with no information (Swap-k - G)
+
+| k | Real people | Virtual people |
+|---|---|---|
+| 5 | -0.024 [-0.051, +0.003], p = 0.0842 (1540 items / 308 people) | +0.036 [+0.012, +0.060], p = 0.0048 (1540 items / 308 people) |
+| 10 | -0.021 [-0.047, +0.005], p = 0.1189 (1540 items / 308 people) | +0.049 [+0.026, +0.071], p = 0.0001 (1540 items / 308 people) |
+| 20 | -0.020 [-0.045, +0.005], p = 0.1292 (1540 items / 308 people) | +0.069 [+0.045, +0.093], p = 0.0001 (1540 items / 308 people) |
+
+## P8. Spread across people of the share of each letter
+
+Standard deviation across people of each person's share over the 25 items. Named in exp3_plan.md (Section 7, F3) but not printed by exp3_free.py.
+
+| People | A | B | C | D |
+|---|---|---|---|---|
+| real | 0.127 | 0.100 | 0.095 | 0.165 |
+| virtual | 0.137 | 0.116 | 0.069 | 0.103 |

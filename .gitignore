@@ -3,7 +3,7 @@
 __pycache__/
 *.pyc
 
-# Downloaded data (Twin-2K-500, Community Alignment; about 1.2 GB); README Section 6 has the download commands
+# Downloaded data (Twin-2K-500, Community Alignment; about 1.2 GB); README Section 7 has the download commands
 /data/
 
 # Experiment 3 prompt files (about 590 MB); exp3_build.py rebuilds them, SHA-256 in results/exp3/meta.json
